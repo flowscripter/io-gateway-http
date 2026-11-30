@@ -1,6 +1,6 @@
 {
   "name": "@flowscripter/io-gateway-http",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "Local HTTP gateway serving pluggable-io-framework IOProvider locations to tools that only speak HTTP",
   "keywords": [
     "bun",
@@ -42,13 +42,13 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@flowscripter/pluggable-io-framework": "^2.1.16",
-    "@flowscripter/pluggable-io-framework-api": "^3.1.12"
+    "@flowscripter/pluggable-io-framework": "^2.1.18",
+    "@flowscripter/pluggable-io-framework-api": "^3.1.14"
   },
   "devDependencies": {
-    "@flowscripter/io-plugin-filesystem": "^2.0.13",
-    "@flowscripter/io-plugin-http": "^1.0.13",
-    "@flowscripter/io-plugin-s3": "^1.0.14",
+    "@flowscripter/io-plugin-filesystem": "^2.0.15",
+    "@flowscripter/io-plugin-http": "^1.0.15",
+    "@flowscripter/io-plugin-s3": "^1.0.16",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.11",
     "oxfmt": "0.80.0",
