@@ -6,9 +6,7 @@
 [![docs](https://raw.githubusercontent.com/flowscripter/io-gateway-http/badges/docs.svg)](https://flowscripter.github.io/io-gateway-http/index.html)
 [![license](https://raw.githubusercontent.com/flowscripter/io-gateway-http/badges/license.svg)](https://github.com/flowscripter/io-gateway-http/blob/main/LICENSE)
 
-> A local HTTP gateway serving
-> [pluggable-io-framework](https://github.com/flowscripter/pluggable-io-framework)
-> locations to tools that only speak HTTP, such as ffmpeg, ffprobe and mediainfo
+> Local HTTP gateway serving [pluggable-io-framework](https://github.com/flowscripter/pluggable-io-framework) IOProvider locations to tools that only speak HTTP
 
 ## Key Features
 
