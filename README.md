@@ -23,10 +23,10 @@
 - Request mapping:
   - `HEAD` reports size, last modified, content type and etag. `Accept-Ranges: bytes` is only
     sent when the handle is range readable.
-  - `GET` with a single range (`a-b`, `a-`, `-n`) answers `206` or `416`. A multi-range or
-    malformed `bytes` range, or one starting past the end, answers `416` with
-    `Content-Range: bytes */<size>`. Other units, and entries that are not range
-    readable, serve the whole entry.
+  - `GET` with a single range (`a-b`, `a-`, `-n`) answers `206`. A single range starting
+    at or past the end answers `416` with `Content-Range: bytes */<size>`. A multi-range,
+    malformed or inverted (`9-3`) `bytes` range is ignored (RFC 9110), as are other units
+    and ranges on entries that are not range readable: the whole entry is served with `200`.
   - `PUT` and `POST` stream the request body to the provider, chunked or not.
   - `DELETE` calls the provider's `delete`.
   - Unbounded sources are streamed as a chunked `200` with `Accept-Ranges: none`.

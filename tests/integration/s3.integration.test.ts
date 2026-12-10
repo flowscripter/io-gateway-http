@@ -70,11 +70,20 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
     );
   });
 
-  test("an unsatisfiable, multi-range or malformed range is a 416", async () => {
-    for (const range of [`bytes=${size}-`, "bytes=0-1,5-6", "bytes=oops"]) {
+  test("a range starting past the end is a 416", async () => {
+    const response = await fetch(grant.urlFor("object.bin"), {
+      headers: { range: `bytes=${size}-` },
+    });
+    expect(response.status).toBe(416);
+    expect(response.headers.get("content-range")).toBe(`bytes */${size}`);
+  });
+
+  test("a multi-range, malformed or inverted range serves the whole object with a 200", async () => {
+    for (const range of ["bytes=0-1,5-9", "bytes=abc", "bytes=9-3"]) {
       const response = await fetch(grant.urlFor("object.bin"), { headers: { range } });
-      expect(response.status).toBe(416);
-      expect(response.headers.get("content-range")).toBe(`bytes */${size}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-range")).toBeNull();
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(Buffer.from(bytesOf(size)));
     }
   });
 
