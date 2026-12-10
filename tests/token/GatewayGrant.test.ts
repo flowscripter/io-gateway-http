@@ -85,8 +85,12 @@ describe("GatewayGrant", () => {
     const open = await grant().handle(request("GET", { range: `bytes=${size - 5}-` }), [
       "movie.mp4",
     ]);
+    expect(open.status).toBe(206);
+    expect(open.headers.get("content-range")).toBe(`bytes ${size - 5}-${size - 1}/${size}`);
     expect(await bodyOf(open)).toEqual(bytesOf(size).slice(size - 5));
     const suffix = await grant().handle(request("GET", { range: "bytes=-7" }), ["movie.mp4"]);
+    expect(suffix.status).toBe(206);
+    expect(suffix.headers.get("content-range")).toBe(`bytes ${size - 7}-${size - 1}/${size}`);
     expect(await bodyOf(suffix)).toEqual(bytesOf(size).slice(size - 7));
   });
 
@@ -98,12 +102,21 @@ describe("GatewayGrant", () => {
     expect(response.headers.get("content-range")).toBe(`bytes */${size}`);
   });
 
-  test("a multi-range or malformed range is a 416", async () => {
-    for (const range of ["bytes=0-1,5-6", "bytes=oops"]) {
+  test("a multi-range, malformed or inverted range serves the whole entry with a 200", async () => {
+    for (const range of ["bytes=0-1,5-9", "bytes=abc", "bytes=9-3"]) {
       const response = await grant().handle(request("GET", { range }), ["movie.mp4"]);
-      expect(response.status).toBe(416);
-      expect(response.headers.get("content-range")).toBe(`bytes */${size}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-range")).toBeNull();
+      expect(response.headers.get("accept-ranges")).toBe("bytes");
+      expect(await bodyOf(response)).toEqual(bytesOf(size));
     }
+  });
+
+  test("a range in another unit serves the whole entry with a 200", async () => {
+    const response = await grant().handle(request("GET", { range: "items=0-1" }), ["movie.mp4"]);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-range")).toBeNull();
+    expect(await bodyOf(response)).toEqual(bytesOf(size));
   });
 
   test("a range on an entry without range support is served whole", async () => {
