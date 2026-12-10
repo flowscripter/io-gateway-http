@@ -42,17 +42,17 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@flowscripter/pluggable-io-framework": "^2.1.22",
-    "@flowscripter/pluggable-io-framework-api": "^3.1.17"
+    "@flowscripter/pluggable-io-framework": "^2.1.23",
+    "@flowscripter/pluggable-io-framework-api": "^3.1.19"
   },
   "devDependencies": {
-    "@flowscripter/io-plugin-filesystem": "^2.0.19",
-    "@flowscripter/io-plugin-http": "^1.0.19",
-    "@flowscripter/io-plugin-s3": "^1.0.21",
+    "@flowscripter/io-plugin-filesystem": "^2.0.20",
+    "@flowscripter/io-plugin-http": "^1.0.20",
+    "@flowscripter/io-plugin-s3": "^1.1.1",
     "@types/bun": "^1.4.5",
-    "@types/node": "^26.6.11",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0"
+    "@types/node": "^26.6.12",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0"
   },
   "peerDependencies": {
     "typescript": "^7.0.2"
