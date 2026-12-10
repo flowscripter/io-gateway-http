@@ -31,7 +31,7 @@ provider, so they make no external network calls.
 
 `tests/integration/s3.integration.test.ts` serves an S3 bucket through the
 gateway using `@flowscripter/io-plugin-s3`, and exercises `HEAD`, full and
-ranged `GET`, `416`, `PUT` and `DELETE`. It is skipped unless these
+ranged `GET`, `416`, ignored ranges, `PUT` and `DELETE`. It is skipped unless these
 environment variables are set:
 
 - `S3_TEST_ENDPOINT`: the S3-compatible endpoint

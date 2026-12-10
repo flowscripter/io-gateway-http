@@ -28,11 +28,15 @@ describe("parseRange", () => {
     expect(parseRange("bytes=-0", 100)).toEqual({ kind: "unsatisfiable" });
   });
 
-  test("multi-range and malformed bytes headers are unsatisfiable", () => {
-    expect(parseRange("bytes=0-1,5-6", 100)).toEqual({ kind: "unsatisfiable" });
-    expect(parseRange("bytes=-", 100)).toEqual({ kind: "unsatisfiable" });
-    expect(parseRange("bytes=9-3", 100)).toEqual({ kind: "unsatisfiable" });
-    expect(parseRange("bytes=abc", 100)).toEqual({ kind: "unsatisfiable" });
+  test("multi-range, malformed and inverted bytes headers are none", () => {
+    expect(parseRange("bytes=0-1,5-9", 100)).toEqual({ kind: "none" });
+    expect(parseRange("bytes=-", 100)).toEqual({ kind: "none" });
+    expect(parseRange("bytes=9-3", 100)).toEqual({ kind: "none" });
+    expect(parseRange("bytes=abc", 100)).toEqual({ kind: "none" });
+  });
+
+  test("an inverted range is none even when it starts past the size", () => {
+    expect(parseRange("bytes=200-150", 100)).toEqual({ kind: "none" });
   });
 
   test("other units are none", () => {
