@@ -41,3 +41,22 @@ declare module "@flowscripter/io-plugin-s3" {
     getWritableStream: IOProvider<PayloadKind.Js>["getWritableStream"];
   }
 }
+
+declare module "@flowscripter/io-plugin-filesystem-native" {
+  import type { IOProvider, PayloadKind } from "@flowscripter/pluggable-io-framework-api";
+  export interface NativeFilesystemConfig {
+    chunkSize: number;
+    depth: number;
+    waker: "callback" | "worker";
+  }
+  export const nativeFilesystemConfigSchema: { parse(value: unknown): NativeFilesystemConfig };
+  export class NativeFilesystemIOProvider implements IOProvider<PayloadKind.Native> {
+    constructor(config: NativeFilesystemConfig);
+    readonly kind: PayloadKind.Native;
+    [Symbol.asyncDispose](): Promise<void>;
+    joinKey(containerKey: string, name: string): string;
+    getProperties: IOProvider<PayloadKind.Native>["getProperties"];
+    getReadableStream: IOProvider<PayloadKind.Native>["getReadableStream"];
+    getWritableStream: IOProvider<PayloadKind.Native>["getWritableStream"];
+  }
+}

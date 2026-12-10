@@ -10,9 +10,13 @@
 
 ## Key Features
 
-- Serves any `js` IOProvider location, so a tool can read from and write to
+- Serves any IOProvider location, so a tool can read from and write to
   `s3:`, `http(s):`, `file:` or a composite provider without knowing about
   them.
+- Serves `js` and `native` providers. A `native` provider's `host` payloads
+  are copied into the response body and released, and request bodies are
+  written to it as `host` payloads pointing at the received bytes. A payload
+  in any other memory domain fails the response.
 - Listens on a loopback ephemeral port. Access is by grant: each grant has a
   random token as the first path segment (`http://127.0.0.1:<port>/<token>/<path>`),
   so relative references such as HLS playlists, image sequences and segment
@@ -65,13 +69,9 @@ await gateway.close();
 ```
 
 `grant(provider, target, options)` serves a provider the caller already owns.
-`grantLocation(resolver, location, options)` resolves a `js` provider for the
-location and disposes it when the grant is revoked.
-
-## Future Work
-
-- Serve `native` payload providers by converting their payloads to bytes. The
-  gateway only serves `js` providers today.
+`grantLocation(resolver, location, options)` resolves a provider for the
+location (the `js` one when the protocol has both kinds, and the `host`
+domain for a `native` one) and disposes it when the grant is revoked.
 
 ## Further Details
 

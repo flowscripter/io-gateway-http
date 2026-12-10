@@ -25,7 +25,10 @@ Generate HTML API documentation:
 `bunx typedoc index.ts`
 
 The unit tests run against a local gateway on a loopback port and an in-memory
-provider, so they make no external network calls.
+provider. `tests/FilesystemNative.test.ts` also serves
+`@flowscripter/io-plugin-filesystem-native`, whose native library is
+downloaded from its GitHub release on first use (into `~/.flowscripter/lib`),
+so that file needs network access the first time.
 
 ## S3 Integration Test
 

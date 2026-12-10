@@ -53,7 +53,7 @@ describe("HttpGateway", () => {
     expect((await fetch(`${gateway.origin}/`)).status).toBe(400);
   });
 
-  test("a pattern target and a non-js provider cannot be granted", () => {
+  test("a pattern target cannot be granted", () => {
     expect(() =>
       gateway.grant(
         provider,
@@ -61,13 +61,9 @@ describe("HttpGateway", () => {
         { scope: "read" },
       ),
     ).toThrow(TypeError);
-    const native = { kind: PayloadKind.Native } as unknown as MemoryProvider;
-    expect(() =>
-      gateway.grant(native, { kind: "container", key: "root" }, { scope: "read" }),
-    ).toThrow(TypeError);
   });
 
-  test("grantLocation resolves a js provider and owns it", async () => {
+  test("grantLocation resolves a provider and owns it", async () => {
     const requested: unknown[] = [];
     const resolver: ProviderResolver = {
       async createProviderForLocation(location, opts) {
@@ -76,7 +72,7 @@ describe("HttpGateway", () => {
       },
     };
     const grant = await gateway.grantLocation(resolver, "mem://root", { scope: "read" });
-    expect(requested).toEqual(["mem://root", { kind: PayloadKind.Js }]);
+    expect(requested).toEqual(["mem://root", { domain: "host" }]);
     expect((await fetch(grant.urlFor("movie.mp4"), { method: "HEAD" })).status).toBe(200);
     await grant.revoke();
     expect(provider.disposed).toBe(true);

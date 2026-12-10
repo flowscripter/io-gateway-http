@@ -1,6 +1,9 @@
 # io-gateway-http notes
 
-- Bun-only: the gateway uses `Bun.serve`. Providers must be of the `js` payload kind.
+- Part of pluggable-io-framework#20. Work in worktrees, push branches over HTTPS, open PRs with `Refs`.
+- Bun-only: the gateway uses `Bun.serve` and `bun:ffi`. Providers of either payload kind are served: `src/stream/nativeItems.ts` copies native `host` read payloads into JS buffers (releasing each) and writes request chunks as native payloads pointing at the JS bytes. Non-`host` domains fail the response. `grantLocation` asks the resolver for `{ domain: "host" }`, no kind.
+- `tests/FilesystemNative.test.ts` compares the native and js filesystem providers through the gateway. Bun sends a streamed `206` chunked (no `Content-Length`) depending on timing, so the comparison leaves out `Content-Length`. io-plugin-filesystem-native <= 1.2.1 bundles the previous release's version, so its downloaded library fails the version check (fixed by .github#188, takes effect from its next release); locally, copying the release `.so` into `node_modules/@flowscripter/io-plugin-filesystem-native/target/release/` bypasses the check.
+- io-plugin-filesystem-native has no `delete`, so `DELETE` through it answers 405.
 - Checks: `bunx tsc --noEmit`, `bunx oxlint index.ts src/ tests/`, `bunx oxfmt --check`, `bun test`, `bun run build`.
 - The published io-plugin-http and io-plugin-filesystem bundles carry no types and inline their own `PermanentIOError`/`TransientIOError` classes; tests declare the modules in `tests/fixtures/untypedPlugins.d.ts`.
 - Range: a single range starting at or past the end (or `-0`) answers 416 (`Content-Range: bytes */<size>`); multi-range, malformed and inverted `bytes` headers and other units are ignored (200, whole entry), per io-gateway-http#30.
