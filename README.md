@@ -16,7 +16,10 @@
 - Serves `js` and `native` providers. A `native` provider's `host` payloads
   are copied into the response body and released, and request bodies are
   written to it as `host` payloads pointing at the received bytes. A payload
-  in any other memory domain fails the response.
+  in any other memory domain fails the read: a `500` when it is the first
+  payload, otherwise an aborted body.
+- A read's first chunk is read before the response is sent, so a read that
+  fails at once answers with an error status instead of a failed `200` body.
 - Listens on a loopback ephemeral port. Access is by grant: each grant has a
   random token as the first path segment (`http://127.0.0.1:<port>/<token>/<path>`),
   so relative references such as HLS playlists, image sequences and segment

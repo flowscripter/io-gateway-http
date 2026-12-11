@@ -40,6 +40,33 @@ function jsStream(kind: PayloadKind, stream: ReadableStream<Item>): JsStream {
     : (stream as JsStream);
 }
 
+/**
+ * Reads the first chunk of `stream` before the response is sent, so a read
+ * that fails at once gets an error status instead of a failed body. The
+ * returned stream yields that chunk and then the rest of `stream`.
+ */
+async function started(stream: ReadableStream<Uint8Array>): Promise<ReadableStream<Uint8Array>> {
+  const reader = stream.getReader();
+  let first: Awaited<ReturnType<typeof reader.read>> | undefined = await reader.read();
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        const { done, value } = first ?? (await reader.read());
+        first = undefined;
+        if (done) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(value);
+      },
+      cancel(reason) {
+        return reader.cancel(reason);
+      },
+    },
+    { highWaterMark: 0 },
+  );
+}
+
 function text(status: number, message: string, headers?: HeadersInit): Response {
   return new Response(message, { status, headers });
 }
@@ -222,15 +249,15 @@ export class GatewayGrant {
     const initial = await withRetry(() => open(start), retry);
     headers.set("Content-Range", `bytes ${start}-${end - 1}/${size}`);
     headers.set("Content-Length", String(end - start));
-    return new Response(
+    const body = await started(
       createResumingReadStream({
         initial,
         startOffset: start,
         reopen: (offset) => withRetry(() => open(offset), retry),
         retry,
       }),
-      { status: 206, headers },
     );
+    return new Response(body, { status: 206, headers });
   }
 
   async #fullResponse(key: string, size: number | undefined, headers: Headers): Promise<Response> {
@@ -245,7 +272,7 @@ export class GatewayGrant {
     if (rangeable) {
       this.#rangeHandles.set(key, handle);
     }
-    return new Response(
+    const body = await started(
       createResumingReadStream({
         initial: jsStream(handle.kind, handle.stream as ReadableStream<Item>),
         startOffset: 0,
@@ -258,8 +285,8 @@ export class GatewayGrant {
           : undefined,
         retry,
       }),
-      { status: 200, headers },
     );
+    return new Response(body, { status: 200, headers });
   }
 
   async #write(request: Request, key: string, path: string): Promise<Response> {

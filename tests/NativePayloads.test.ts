@@ -82,12 +82,16 @@ describe("HttpGateway with a native provider", () => {
     ]);
   });
 
-  test("a payload outside the host domain fails the response and is released", async () => {
+  test("a payload outside the host domain answers 500 and is released", async () => {
     provider.domain = "cuda:0";
     const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
-    await expect(
-      fetch(grant.urlFor("movie.mp4")).then((response) => response.arrayBuffer()),
-    ).rejects.toThrow();
+    const full = await fetch(grant.urlFor("movie.mp4"));
+    expect(full.status).toBe(500);
+    await full.arrayBuffer();
+    const range = await fetch(grant.urlFor("movie.mp4"), { headers: { Range: "bytes=10-99" } });
+    expect(range.status).toBe(500);
+    await range.arrayBuffer();
+    expect(provider.issued).toBeGreaterThan(0);
     expect(provider.released).toBe(provider.issued);
   });
 
