@@ -12,13 +12,14 @@ import { type RetryOptions, withRetry } from "@flowscripter/pluggable-io-framewo
 import { parseRange } from "../http/parseRange.ts";
 import { statusForError } from "../http/statusForError.ts";
 import { createResumingReadStream } from "../stream/createResumingReadStream.ts";
+import { copyFromNative, pointToJs } from "../stream/nativeItems.ts";
 import { baseName, joinKey } from "./keys.ts";
 import { WriteTracker, type WriteResult } from "./WriteTracker.ts";
 
 export type GrantScope = "read" | "read-write";
 
 export interface GrantInit {
-  readonly provider: IOProvider<PayloadKind.Js>;
+  readonly provider: IOProvider;
   readonly target: Extract<LocationTarget, { kind: "entry" | "container" }>;
   readonly scope: GrantScope;
   readonly retry: RetryOptions;
@@ -28,9 +29,43 @@ export interface GrantInit {
   readonly ownsProvider: boolean;
 }
 
-type JsHandle = StreamHandle<PayloadKind.Js>;
-type RangeHandle = JsHandle & RangeReadable<PayloadKind.Js>;
+type AnyHandle = StreamHandle;
+type RangeHandle = AnyHandle & RangeReadable;
 type JsStream = ReadableStream<Item<PayloadKind.Js>>;
+
+/** The stream of a handle as `js` items, copying native payloads when the handle is native. */
+function jsStream(kind: PayloadKind, stream: ReadableStream<Item>): JsStream {
+  return kind === PayloadKind.Native
+    ? copyFromNative(stream as ReadableStream<Item<PayloadKind.Native>>)
+    : (stream as JsStream);
+}
+
+/**
+ * Reads the first chunk of `stream` before the response is sent, so a read
+ * that fails at once gets an error status instead of a failed body. The
+ * returned stream yields that chunk and then the rest of `stream`.
+ */
+async function started(stream: ReadableStream<Uint8Array>): Promise<ReadableStream<Uint8Array>> {
+  const reader = stream.getReader();
+  let first: Awaited<ReturnType<typeof reader.read>> | undefined = await reader.read();
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        const { done, value } = first ?? (await reader.read());
+        first = undefined;
+        if (done) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(value);
+      },
+      cancel(reason) {
+        return reader.cancel(reason);
+      },
+    },
+    { highWaterMark: 0 },
+  );
+}
 
 function text(status: number, message: string, headers?: HeadersInit): Response {
   return new Response(message, { status, headers });
@@ -124,18 +159,18 @@ export class GatewayGrant {
     return segments.reduce((key, segment) => joinKey(provider, key, segment), target.key);
   }
 
-  async #open(key: string): Promise<JsHandle> {
+  async #open(key: string): Promise<AnyHandle> {
     return withRetry(() => this.#init.provider.getReadableStream(key), this.#init.retry);
   }
 
   /** Opens a handle for its range capability only, caching it when it has one. */
-  async #rangeHandle(key: string): Promise<JsHandle> {
+  async #rangeHandle(key: string): Promise<AnyHandle> {
     const cached = this.#rangeHandles.get(key);
     if (cached !== undefined) {
       return cached;
     }
     const handle = await this.#open(key);
-    await (handle.stream as JsStream).cancel();
+    await (handle.stream as ReadableStream).cancel();
     if (isRangeReadable(handle)) {
       this.#rangeHandles.set(key, handle);
     }
@@ -209,19 +244,20 @@ export class GatewayGrant {
     headers: Headers,
   ): Promise<Response> {
     const { retry } = this.#init;
-    const open = (offset: number) => handle.readRange(offset, end);
+    const open = async (offset: number) =>
+      jsStream(handle.kind, await handle.readRange(offset, end));
     const initial = await withRetry(() => open(start), retry);
     headers.set("Content-Range", `bytes ${start}-${end - 1}/${size}`);
     headers.set("Content-Length", String(end - start));
-    return new Response(
+    const body = await started(
       createResumingReadStream({
         initial,
         startOffset: start,
         reopen: (offset) => withRetry(() => open(offset), retry),
         retry,
       }),
-      { status: 206, headers },
     );
+    return new Response(body, { status: 206, headers });
   }
 
   async #fullResponse(key: string, size: number | undefined, headers: Headers): Promise<Response> {
@@ -236,17 +272,21 @@ export class GatewayGrant {
     if (rangeable) {
       this.#rangeHandles.set(key, handle);
     }
-    return new Response(
+    const body = await started(
       createResumingReadStream({
-        initial: handle.stream as JsStream,
+        initial: jsStream(handle.kind, handle.stream as ReadableStream<Item>),
         startOffset: 0,
         reopen: rangeable
-          ? (offset) => withRetry(() => handle.readRange(offset, size), retry)
+          ? (offset) =>
+              withRetry(
+                async () => jsStream(handle.kind, await handle.readRange(offset, size)),
+                retry,
+              )
           : undefined,
         retry,
       }),
-      { status: 200, headers },
     );
+    return new Response(body, { status: 200, headers });
   }
 
   async #write(request: Request, key: string, path: string): Promise<Response> {
@@ -258,12 +298,13 @@ export class GatewayGrant {
     try {
       await this.#tracker.track("write", path, async () => {
         const handle = await provider.getWritableStream(key);
-        const sink = handle.stream as WritableStream<Item<PayloadKind.Js>>;
+        const sink = handle.stream as WritableStream<Item>;
         if (request.body === null) {
           await sink.close();
-        } else {
-          await fromWebReadableStream(request.body).pipeTo(sink);
+          return;
         }
+        const body = fromWebReadableStream(request.body);
+        await (handle.kind === PayloadKind.Native ? pointToJs(body) : body).pipeTo(sink);
       });
       return new Response(null, { status: 201 });
     } catch (error) {

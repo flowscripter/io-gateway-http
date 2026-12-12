@@ -1,7 +1,7 @@
 import {
+  HOST_DOMAIN,
   type IOProvider,
   type LocationTarget,
-  PayloadKind,
   type ProviderResolver,
 } from "@flowscripter/pluggable-io-framework-api";
 import { DEFAULT_RETRY, type RetryOptions } from "@flowscripter/pluggable-io-framework";
@@ -52,20 +52,19 @@ export class HttpGateway {
   }
 
   /**
-   * Serves a container or single entry of `provider`. The provider must be
-   * of the `js` payload kind and stays owned by the caller.
+   * Serves a container or single entry of `provider`. The provider can be of
+   * either payload kind (a `native` one must produce `host` payloads) and
+   * stays owned by the caller.
    */
-  grant(
-    provider: IOProvider<PayloadKind.Js>,
-    target: LocationTarget,
-    options: GrantOptions,
-  ): GatewayGrant {
+  grant(provider: IOProvider, target: LocationTarget, options: GrantOptions): GatewayGrant {
     return this.#addGrant(provider, target, options, false);
   }
 
   /**
-   * Resolves `location` to a `js` provider and serves its target. The grant
-   * owns the provider and disposes it when revoked.
+   * Resolves `location` to a provider and serves its target. The resolver's
+   * default kind is used (`js` when the protocol has one), with the `host`
+   * domain for a `native` provider. The grant owns the provider and disposes
+   * it when revoked.
    */
   async grantLocation(
     resolver: ProviderResolver,
@@ -73,10 +72,10 @@ export class HttpGateway {
     options: GrantOptions,
   ): Promise<GatewayGrant> {
     const { provider, target } = await resolver.createProviderForLocation(location, {
-      kind: PayloadKind.Js,
+      domain: HOST_DOMAIN,
     });
     try {
-      return this.#addGrant(provider as IOProvider<PayloadKind.Js>, target, options, true);
+      return this.#addGrant(provider, target, options, true);
     } catch (error) {
       await provider[Symbol.asyncDispose]();
       throw error;
@@ -105,15 +104,12 @@ export class HttpGateway {
     options: GrantOptions,
     ownsProvider: boolean,
   ): GatewayGrant {
-    if (provider.kind !== PayloadKind.Js) {
-      throw new TypeError(`The gateway serves js providers, not "${provider.kind}"`);
-    }
     if (target.kind === "pattern") {
       throw new TypeError("A pattern location cannot be served; use its container");
     }
     const token = randomToken();
     const grant = new GatewayGrant({
-      provider: provider as IOProvider<PayloadKind.Js>,
+      provider,
       target,
       scope: options.scope,
       retry: this.#retry,
