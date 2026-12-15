@@ -44,7 +44,7 @@
   clients treat a short `206` as the end of the file.
 - `Connection: close` is echoed when the client sends it, and keep-alive is
   supported.
-- Transient provider failures are retried by the gateway with `withRetry`,
+- Transient provider failures are retried by the gateway with [`withRetry`](https://flowscripter.github.io/pluggable-io-framework/functions/withRetry.html),
   including resuming a read part way through, so the client does not see them.
 - Every write and delete is recorded per grant. A tool's exit code says
   nothing about whether its uploads committed, so wait for `settled()` and take
