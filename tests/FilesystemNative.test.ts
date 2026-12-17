@@ -97,11 +97,14 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
     expect((await nat.settled()).map((result) => result.error)).toEqual([undefined]);
   });
 
-  test("DELETE answers 405 because the native provider has no delete", async () => {
+  test("DELETE removes the file and records the result", async () => {
     const { native: nat, native_root } = await grants("delete");
-    await writeFile(join(native_root, "gone.bin"), "x");
+    const path = join(native_root, "gone.bin");
+    await writeFile(path, "x");
     const response = await fetch(nat.urlFor("gone.bin"), { method: "DELETE" });
-    expect(response.status).toBe(405);
+    expect(response.status).toBe(204);
+    expect(await Bun.file(path).exists()).toBe(false);
+    expect(await nat.settled()).toEqual([{ operation: "delete", path: "gone.bin" }]);
   });
 
   test("a client disconnect cancels the native read", async () => {
