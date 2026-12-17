@@ -237,6 +237,16 @@ describe("GatewayGrant", () => {
     expect((await instance.handle(request("DELETE"), ["movie.mp4"])).status).toBe(404);
   });
 
+  test("DELETE is a 405 when the provider has no delete", async () => {
+    Object.assign(provider, { delete: undefined });
+    const instance = grant();
+    const response = await instance.handle(request("DELETE"), ["movie.mp4"]);
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, HEAD, PUT, POST");
+    expect(provider.files.has("root/movie.mp4")).toBe(true);
+    expect(await instance.settled()).toEqual([]);
+  });
+
   test("a read-only scope forbids writes and deletes", async () => {
     const instance = grant("read");
     expect((await instance.handle(request("PUT", {}, new Uint8Array([1])), ["a"])).status).toBe(
