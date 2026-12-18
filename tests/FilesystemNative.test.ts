@@ -107,6 +107,19 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
     expect(await nat.settled()).toEqual([{ operation: "delete", path: "gone.bin" }]);
   });
 
+  for (const provider of ["js", "native"] as const) {
+    test(`after DELETE a ${provider} filesystem file answers 404 to HEAD, GET and DELETE`, async () => {
+      const all = await grants(`gone-${provider}`);
+      const grant = all[provider];
+      const url = grant.urlFor("media.bin");
+      expect((await fetch(url, { method: "DELETE" })).status).toBe(204);
+      expect((await fetch(url, { method: "HEAD" })).status).toBe(404);
+      expect((await fetch(url)).status).toBe(404);
+      expect((await fetch(url, { headers: { range: "bytes=0-9" } })).status).toBe(404);
+      expect((await fetch(url, { method: "DELETE" })).status).toBe(404);
+    });
+  }
+
   test("a client disconnect cancels the native read", async () => {
     const { native_root } = await grants("cancel");
     await Bun.write(join(native_root, "huge.bin"), new Uint8Array(64 * 1024 * 1024));
