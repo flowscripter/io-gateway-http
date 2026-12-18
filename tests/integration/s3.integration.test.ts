@@ -87,10 +87,10 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
     }
   });
 
-  test("DELETE removes the object", async () => {
+  test("DELETE removes the object and a later HEAD and GET are 404", async () => {
     const response = await fetch(grant.urlFor("object.bin"), { method: "DELETE" });
     expect(response.status).toBeLessThan(300);
-    const after = await fetch(grant.urlFor("object.bin"), { method: "HEAD" });
-    expect(after.ok).toBe(false);
+    expect((await fetch(grant.urlFor("object.bin"), { method: "HEAD" })).status).toBe(404);
+    expect((await fetch(grant.urlFor("object.bin"))).status).toBe(404);
   });
 });
