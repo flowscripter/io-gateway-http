@@ -10,7 +10,7 @@
       },
       "devDependencies": {
         "@flowscripter/io-plugin-filesystem": "^2.2.2",
-        "@flowscripter/io-plugin-filesystem-native": "^1.5.1",
+        "@flowscripter/io-plugin-filesystem-native": "^1.5.2",
         "@flowscripter/io-plugin-http": "^1.2.0",
         "@flowscripter/io-plugin-s3": "^1.2.0",
         "@types/bun": "^1.4.5",
@@ -68,7 +68,7 @@
 
     "@flowscripter/io-plugin-filesystem": ["@flowscripter/io-plugin-filesystem@2.2.2", "", { "dependencies": { "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.0", "typescript": "^7.0.2" } }, "sha512-5sl2SMZy172q9fN+ipnMuUU87yfKS+X07bTLy3iT6tUzGZlE2U96T+e/uX5S31kZnu/Upg99cIp+gVDcBxpxCA=="],
 
-    "@flowscripter/io-plugin-filesystem-native": ["@flowscripter/io-plugin-filesystem-native@1.5.1", "", { "dependencies": { "@flowscripter/bun-ffi-loader": "^1.4.2", "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.18", "typescript": "^7.0.2" } }, "sha512-Wcj3h7R9buznYKv47gO2K4nbVlOnfFF2E/kTQrIhSjFR83JFvRImY47uBmUgFPPY/oVEZPHBSZA2P7Jt+Oz2sg=="],
+    "@flowscripter/io-plugin-filesystem-native": ["@flowscripter/io-plugin-filesystem-native@1.5.2", "", { "dependencies": { "@flowscripter/bun-ffi-loader": "^1.4.2", "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.18", "typescript": "^7.0.2" } }, "sha512-RajlTJkWcT8uDJg59jP594nB8VJsoSoNktBacEspHfiSUacHaJ36ixiCnY/rTgt0tqwKmgJ1zOMAyFoVXG8fFQ=="],
 
     "@flowscripter/io-plugin-http": ["@flowscripter/io-plugin-http@1.2.0", "", { "dependencies": { "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.17", "typescript": "^7.0.2" } }, "sha512-aku1D2QC0lIQ0aCKFp3F6kmn/KYA7X7xp9wxXuVX1cVz+RPK9GCHfM/k36exEF0q4kK9nB9Jvel/nPC7l8T9lg=="],
 
