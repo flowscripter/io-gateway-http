@@ -53,11 +53,31 @@
 ## Usage
 
 ```typescript
+import {
+  DefaultPluginManager,
+  NpmPluginRepository,
+  registerSharedModules,
+} from "@flowscripter/dynamic-plugin-framework";
+import { ProviderRegistry } from "@flowscripter/pluggable-io-framework";
+import * as ioApi from "@flowscripter/pluggable-io-framework-api";
 import { HttpGateway } from "@flowscripter/io-gateway-http";
+
+// before the first plugin is loaded
+registerSharedModules({
+  "@flowscripter/pluggable-io-framework-api": { version: ioApiVersion, exports: ioApi },
+});
+const registry = new ProviderRegistry(
+  new DefaultPluginManager([
+    new NpmPluginRepository({
+      nodeModulesPath: pluginStorePath,
+      packageJsonNamespace: "pluggable-io-framework",
+    }),
+  ]),
+);
+await registry.discover();
 
 const gateway = HttpGateway.start();
 
-// `registry` is a pluggable-io-framework ProviderResolver
 const grant = await gateway.grantLocation(registry, "s3://bucket/media/", {
   scope: "read-write",
 });
@@ -75,6 +95,27 @@ await gateway.close();
 `grantLocation(resolver, location, options)` resolves a provider for the
 location (the `js` one when the protocol has both kinds, and the `host`
 domain for a `native` one) and disposes it when the grant is revoked.
+
+### Host Contract
+
+The gateway depends on no IO plugin. It serves whatever protocols the host's
+plugins provide, so plugins can be installed or removed without rebuilding
+the gateway or the host:
+
+- Providers come from a [`ProviderRegistry`](https://flowscripter.github.io/pluggable-io-framework/classes/ProviderRegistry.html) that discovered the installed IO
+  plugins (for example with an [`NpmPluginRepository`](https://flowscripter.github.io/dynamic-plugin-framework/classes/NpmPluginRepository.html) over the host's plugin
+  store), passed to `grantLocation`. Nothing that uses the gateway imports an
+  IO provider plugin.
+- Before `discover()`, the host registers its copy of
+  `@flowscripter/pluggable-io-framework-api` with [`registerSharedModules`](https://flowscripter.github.io/dynamic-plugin-framework/functions/registerSharedModules.html)
+  from dynamic-plugin-framework. Without it:
+  - A plugin that declares the api in its `sharedModules`, as every published
+    flowscripter IO plugin does, is rejected at discovery, so its protocol
+    has no provider.
+  - A plugin that doesn't declare it, installed so that it resolves its own
+    copy of the api, is discovered, but its [`PermanentIOError`](https://flowscripter.github.io/pluggable-io-framework-api/classes/PermanentIOError.html) and
+    [`TransientIOError`](https://flowscripter.github.io/pluggable-io-framework-api/classes/TransientIOError.html) are not the host's classes. A missing entry answers
+    `500` instead of `404`, and transient failures are not retried.
 
 ## Further Details
 

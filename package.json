@@ -46,6 +46,7 @@
     "@flowscripter/pluggable-io-framework-api": "^3.2.1"
   },
   "devDependencies": {
+    "@flowscripter/dynamic-plugin-framework": "^2.4.0",
     "@flowscripter/io-plugin-filesystem": "^2.2.2",
     "@flowscripter/io-plugin-filesystem-native": "^1.5.2",
     "@flowscripter/io-plugin-http": "^1.2.1",
