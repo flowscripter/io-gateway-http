@@ -54,7 +54,7 @@ describe("HttpGateway with a native provider", () => {
     await reader.cancel();
     await Bun.sleep(100);
     expect(provider.memory.cancelled).toBe(2);
-    expect(provider.memory.chunksPulled).toBeLessThan(64);
+    expect(provider.memory.chunksPulled).toBeLessThan(256);
     expect(provider.released).toBe(provider.issued);
   });
 

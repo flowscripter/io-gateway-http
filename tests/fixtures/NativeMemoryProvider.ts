@@ -72,10 +72,15 @@ export class NativeMemoryProvider implements IOProvider<PayloadKind.Native> {
 
   #toNative(source: ReadableStream<Item<PayloadKind.Js>>): ReadableStream<NativeItem> {
     const reader = source.getReader();
+    let cancelled = false;
     return new ReadableStream<NativeItem>(
       {
         pull: async (controller) => {
           const { done, value } = await reader.read();
+          // A chunk read after a cancel would be dropped by the cancelled stream, so it is never issued.
+          if (cancelled) {
+            return;
+          }
           if (done) {
             controller.close();
             return;
@@ -99,7 +104,10 @@ export class NativeMemoryProvider implements IOProvider<PayloadKind.Native> {
             },
           });
         },
-        cancel: (reason) => reader.cancel(reason),
+        cancel: (reason) => {
+          cancelled = true;
+          return reader.cancel(reason);
+        },
       },
       { highWaterMark: 0 },
     );

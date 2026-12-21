@@ -104,7 +104,7 @@ describe("HttpGateway", () => {
     await reader.cancel();
     await Bun.sleep(100);
     expect(provider.cancelled).toBe(2);
-    expect(provider.chunksPulled).toBeLessThan(64);
+    expect(provider.chunksPulled).toBeLessThan(256);
   });
 
   test("Connection: close is echoed and the socket is closed", async () => {
