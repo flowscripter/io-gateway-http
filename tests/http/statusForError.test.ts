@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { PermanentIOError, TransientIOError } from "@flowscripter/pluggable-io-framework-api";
+import {
+  PermanentIOError,
+  TransientIOError,
+} from "@flowscripter/pluggable-io-framework-api";
 import { statusForError } from "../../src/http/statusForError.ts";
 
 describe("statusForError", () => {

@@ -16,7 +16,9 @@ function copyPayload(payload: NativePayload): Uint8Array {
     if (payload.length === 0) {
       return new Uint8Array(0);
     }
-    return new Uint8Array(toArrayBuffer(payload.ptr as never, 0, payload.length)).slice();
+    return new Uint8Array(
+      toArrayBuffer(payload.ptr as never, 0, payload.length),
+    ).slice();
   } finally {
     payload.release();
   }

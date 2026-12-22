@@ -64,7 +64,10 @@ import { HttpGateway } from "@flowscripter/io-gateway-http";
 
 // before the first plugin is loaded
 registerSharedModules({
-  "@flowscripter/pluggable-io-framework-api": { version: ioApiVersion, exports: ioApi },
+  "@flowscripter/pluggable-io-framework-api": {
+    version: ioApiVersion,
+    exports: ioApi,
+  },
 });
 const registry = new ProviderRegistry(
   new DefaultPluginManager([

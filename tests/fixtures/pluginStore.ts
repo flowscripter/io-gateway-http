@@ -14,7 +14,12 @@ import ioApiPackageJson from "../../node_modules/@flowscripter/pluggable-io-fram
 export const IO_API_PACKAGE = "@flowscripter/pluggable-io-framework-api";
 
 /** This repo's `node_modules`, where the IO plugin devDependencies are installed. */
-export const repoNodeModules = resolve(import.meta.dir, "..", "..", "node_modules");
+export const repoNodeModules = resolve(
+  import.meta.dir,
+  "..",
+  "..",
+  "node_modules",
+);
 
 export interface PluginStore {
   readonly registry: ProviderRegistry;
@@ -33,7 +38,9 @@ export function registerSharedIOApi(): void {
 }
 
 /** A `ProviderRegistry` that has discovered the plugins installed in `nodeModulesPath`. */
-export async function discoverPlugins(nodeModulesPath: string): Promise<ProviderRegistry> {
+export async function discoverPlugins(
+  nodeModulesPath: string,
+): Promise<ProviderRegistry> {
   const repository = new NpmPluginRepository({
     nodeModulesPath,
     packageJsonNamespace: "pluggable-io-framework",
@@ -52,7 +59,10 @@ export async function createStoreFolder(): Promise<string> {
 }
 
 /** Symlinks an installed package of this repo into a store folder. */
-export async function linkPackage(nodeModulesPath: string, name: string): Promise<void> {
+export async function linkPackage(
+  nodeModulesPath: string,
+  name: string,
+): Promise<void> {
   const target = join(nodeModulesPath, name);
   await mkdir(dirname(target), { recursive: true });
   await symlink(join(repoNodeModules, name), target, "junction");
@@ -64,7 +74,9 @@ export async function linkPackage(nodeModulesPath: string, name: string): Promis
  * as a shared module and discovers the store. A symlinked plugin resolves
  * the IO API through its real path, so it shares this repo's copy.
  */
-export async function createPluginStore(packages: readonly string[]): Promise<PluginStore> {
+export async function createPluginStore(
+  packages: readonly string[],
+): Promise<PluginStore> {
   const nodeModulesPath = await createStoreFolder();
   for (const name of packages) {
     await linkPackage(nodeModulesPath, name);
@@ -73,6 +85,7 @@ export async function createPluginStore(packages: readonly string[]): Promise<Pl
   return {
     registry: await discoverPlugins(nodeModulesPath),
     nodeModulesPath,
-    cleanup: () => rm(dirname(nodeModulesPath), { recursive: true, force: true }),
+    cleanup: () =>
+      rm(dirname(nodeModulesPath), { recursive: true, force: true }),
   };
 }

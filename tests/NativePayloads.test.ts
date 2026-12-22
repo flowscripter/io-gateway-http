@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { PayloadKind, type ProviderResolver } from "@flowscripter/pluggable-io-framework-api";
+import {
+  PayloadKind,
+  type ProviderResolver,
+} from "@flowscripter/pluggable-io-framework-api";
 import { HttpGateway } from "../index.ts";
 import { bytesOf } from "./fixtures/MemoryProvider.ts";
 import { NativeMemoryProvider } from "./fixtures/NativeMemoryProvider.ts";
@@ -21,7 +24,11 @@ afterEach(async () => {
 
 describe("HttpGateway with a native provider", () => {
   test("HEAD, full GET and range GET copy native payloads and release them", async () => {
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const url = grant.urlFor("movie.mp4");
     const head = await fetch(url, { method: "HEAD" });
     expect(head.status).toBe(200);
@@ -30,12 +37,16 @@ describe("HttpGateway with a native provider", () => {
 
     const full = await fetch(url);
     expect(full.status).toBe(200);
-    expect(new Uint8Array(await full.arrayBuffer())).toEqual(new Uint8Array(movie));
+    expect(new Uint8Array(await full.arrayBuffer())).toEqual(
+      new Uint8Array(movie),
+    );
 
     const ranged = await fetch(url, { headers: { range: "bytes=10-19" } });
     expect(ranged.status).toBe(206);
     expect(ranged.headers.get("content-range")).toBe("bytes 10-19/1000000");
-    expect(new Uint8Array(await ranged.arrayBuffer())).toEqual(movie.slice(10, 20));
+    expect(new Uint8Array(await ranged.arrayBuffer())).toEqual(
+      movie.slice(10, 20),
+    );
 
     const past = await fetch(url, { headers: { range: "bytes=2000000-" } });
     expect(past.status).toBe(416);
@@ -47,8 +58,14 @@ describe("HttpGateway with a native provider", () => {
 
   test("a client disconnect cancels the native read", async () => {
     provider.memory.files.set("root/huge.bin", bytesOf(64 * 1024 * 1024));
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
-    const response = await fetch(grant.urlFor("huge.bin"), { headers: { range: "bytes=0-" } });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
+    const response = await fetch(grant.urlFor("huge.bin"), {
+      headers: { range: "bytes=0-" },
+    });
     const reader = response.body!.getReader();
     await reader.read();
     await reader.cancel();
@@ -71,9 +88,13 @@ describe("HttpGateway with a native provider", () => {
 
     const empty = await fetch(grant.urlFor("empty.bin"), { method: "PUT" });
     expect(empty.status).toBe(201);
-    expect(provider.memory.files.get("root/empty.bin")).toEqual(new Uint8Array(0));
+    expect(provider.memory.files.get("root/empty.bin")).toEqual(
+      new Uint8Array(0),
+    );
 
-    expect((await fetch(grant.urlFor("out.bin"), { method: "DELETE" })).status).toBe(204);
+    expect(
+      (await fetch(grant.urlFor("out.bin"), { method: "DELETE" })).status,
+    ).toBe(204);
     expect(provider.memory.files.has("root/out.bin")).toBe(false);
     expect(await grant.settled()).toEqual([
       { operation: "write", path: "out.bin" },
@@ -84,11 +105,17 @@ describe("HttpGateway with a native provider", () => {
 
   test("a payload outside the host domain answers 500 and is released", async () => {
     provider.domain = "cuda:0";
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const full = await fetch(grant.urlFor("movie.mp4"));
     expect(full.status).toBe(500);
     await full.arrayBuffer();
-    const range = await fetch(grant.urlFor("movie.mp4"), { headers: { Range: "bytes=10-99" } });
+    const range = await fetch(grant.urlFor("movie.mp4"), {
+      headers: { Range: "bytes=10-99" },
+    });
     expect(range.status).toBe(500);
     await range.arrayBuffer();
     expect(provider.issued).toBeGreaterThan(0);
@@ -103,10 +130,14 @@ describe("HttpGateway with a native provider", () => {
         return { provider, target: { kind: "container", key: "root" } };
       },
     };
-    const grant = await gateway.grantLocation(resolver, "mem://root", { scope: "read" });
+    const grant = await gateway.grantLocation(resolver, "mem://root", {
+      scope: "read",
+    });
     expect(requested).toEqual(["mem://root", { domain: "host" }]);
     expect(provider.kind).toBe(PayloadKind.Native);
-    expect((await fetch(grant.urlFor("movie.mp4"), { method: "HEAD" })).status).toBe(200);
+    expect(
+      (await fetch(grant.urlFor("movie.mp4"), { method: "HEAD" })).status,
+    ).toBe(200);
     await grant.revoke();
     expect(provider.memory.disposed).toBe(true);
   });

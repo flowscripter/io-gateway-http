@@ -2,7 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { IOProvider, ProviderResolver } from "@flowscripter/pluggable-io-framework-api";
+import type {
+  IOProvider,
+  ProviderResolver,
+} from "@flowscripter/pluggable-io-framework-api";
 import { HttpGateway } from "../index.ts";
 import { bytesOf } from "./fixtures/MemoryProvider.ts";
 import { createPluginStore, type PluginStore } from "./fixtures/pluginStore.ts";
@@ -24,14 +27,20 @@ async function observe(response: Response): Promise<Observed> {
   for (const name of ["content-range", "accept-ranges", "content-type"]) {
     headers[name] = response.headers.get(name);
   }
-  return { status: response.status, headers, body: new Uint8Array(await response.arrayBuffer()) };
+  return {
+    status: response.status,
+    headers,
+    body: new Uint8Array(await response.arrayBuffer()),
+  };
 }
 
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "gateway-native-"));
   gateway = HttpGateway.start();
   jsStore = await createPluginStore(["@flowscripter/io-plugin-filesystem"]);
-  nativeStore = await createPluginStore(["@flowscripter/io-plugin-filesystem-native"]);
+  nativeStore = await createPluginStore([
+    "@flowscripter/io-plugin-filesystem-native",
+  ]);
 });
 
 afterAll(async () => {
@@ -76,7 +85,9 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
       const actual = await observe(await fetch(nat.urlFor(path), init));
       expect({ path, init, ...actual }).toEqual({ path, init, ...expected });
     }
-    const ranged = await fetch(nat.urlFor("media.bin"), { headers: { range: "bytes=5-9" } });
+    const ranged = await fetch(nat.urlFor("media.bin"), {
+      headers: { range: "bytes=5-9" },
+    });
     expect(ranged.status).toBe(206);
     expect(new Uint8Array(await ranged.arrayBuffer())).toEqual(
       new Uint8Array(bytesOf(size).slice(5, 10)),
@@ -86,13 +97,21 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
   test("PUT writes the same file as the js filesystem provider", async () => {
     const { js, native: nat, js_root, native_root } = await grants("write");
     const body = new Uint8Array(bytesOf(2 * 1024 * 1024 + 3));
-    const expected = await fetch(js.urlFor("out/up.bin"), { method: "PUT", body });
-    const actual = await fetch(nat.urlFor("out/up.bin"), { method: "PUT", body });
+    const expected = await fetch(js.urlFor("out/up.bin"), {
+      method: "PUT",
+      body,
+    });
+    const actual = await fetch(nat.urlFor("out/up.bin"), {
+      method: "PUT",
+      body,
+    });
     expect(actual.status).toBe(expected.status);
     expect(await readFile(join(native_root, "out/up.bin"))).toEqual(
       await readFile(join(js_root, "out/up.bin")),
     );
-    expect((await nat.settled()).map((result) => result.error)).toEqual([undefined]);
+    expect((await nat.settled()).map((result) => result.error)).toEqual([
+      undefined,
+    ]);
   });
 
   test("DELETE removes the file and records the result", async () => {
@@ -102,7 +121,9 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
     const response = await fetch(nat.urlFor("gone.bin"), { method: "DELETE" });
     expect(response.status).toBe(204);
     expect(await Bun.file(path).exists()).toBe(false);
-    expect(await nat.settled()).toEqual([{ operation: "delete", path: "gone.bin" }]);
+    expect(await nat.settled()).toEqual([
+      { operation: "delete", path: "gone.bin" },
+    ]);
   });
 
   for (const provider of ["js", "native"] as const) {
@@ -113,14 +134,19 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
       expect((await fetch(url, { method: "DELETE" })).status).toBe(204);
       expect((await fetch(url, { method: "HEAD" })).status).toBe(404);
       expect((await fetch(url)).status).toBe(404);
-      expect((await fetch(url, { headers: { range: "bytes=0-9" } })).status).toBe(404);
+      expect(
+        (await fetch(url, { headers: { range: "bytes=0-9" } })).status,
+      ).toBe(404);
       expect((await fetch(url, { method: "DELETE" })).status).toBe(404);
     });
   }
 
   test("a client disconnect cancels the native read", async () => {
     const { native_root } = await grants("cancel");
-    await Bun.write(join(native_root, "huge.bin"), new Uint8Array(64 * 1024 * 1024));
+    await Bun.write(
+      join(native_root, "huge.bin"),
+      new Uint8Array(64 * 1024 * 1024),
+    );
     const cancelled: unknown[] = [];
     const spy = (stream: ReadableStream) => {
       const reader = stream.getReader();
@@ -141,7 +167,10 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
     };
     const spying: ProviderResolver = {
       async createProviderForLocation(location, options) {
-        const resolved = await nativeStore.registry.createProviderForLocation(location, options);
+        const resolved = await nativeStore.registry.createProviderForLocation(
+          location,
+          options,
+        );
         const provider = resolved.provider;
         const spied = Object.assign(Object.create(provider), {
           getReadableStream: async (path: string) => {
@@ -150,15 +179,21 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
               ...handle,
               stream: spy(handle.stream as ReadableStream),
               readRange: async (start: number, end: number) =>
-                spy(await (handle as never as RangeOpener).readRange(start, end)),
+                spy(
+                  await (handle as never as RangeOpener).readRange(start, end),
+                ),
             };
           },
         }) as IOProvider;
         return { ...resolved, provider: spied };
       },
     };
-    const grant = await gateway.grantLocation(spying, native_root, { scope: "read" });
-    const response = await fetch(grant.urlFor("huge.bin"), { headers: { range: "bytes=0-" } });
+    const grant = await gateway.grantLocation(spying, native_root, {
+      scope: "read",
+    });
+    const response = await fetch(grant.urlFor("huge.bin"), {
+      headers: { range: "bytes=0-" },
+    });
     const reader = response.body!.getReader();
     await reader.read();
     const before = cancelled.length;

@@ -38,7 +38,12 @@ export class MemoryProvider implements IOProvider<PayloadKind.Js> {
 
   async getProperties(path: string): Promise<EntryProperties> {
     if (this.containers.has(path)) {
-      return { size: undefined, lastModified: undefined, isContainer: true, properties: {} };
+      return {
+        size: undefined,
+        lastModified: undefined,
+        isContainer: true,
+        properties: {},
+      };
     }
     const data = this.files.get(path);
     if (data === undefined) {
@@ -72,15 +77,16 @@ export class MemoryProvider implements IOProvider<PayloadKind.Js> {
     if (!this.rangeable) {
       return handle;
     }
-    const ranged: StreamHandle<PayloadKind.Js> & RangeReadable<PayloadKind.Js> = {
-      ...handle,
-      readRange: async (start, end) => {
-        this.#maybeFailOpen();
-        this.rangeReads.push([start, end]);
-        const bytes = this.#data(path);
-        return this.#stream(bytes, start, Math.min(end, bytes.byteLength));
-      },
-    };
+    const ranged: StreamHandle<PayloadKind.Js> & RangeReadable<PayloadKind.Js> =
+      {
+        ...handle,
+        readRange: async (start, end) => {
+          this.#maybeFailOpen();
+          this.rangeReads.push([start, end]);
+          const bytes = this.#data(path);
+          return this.#stream(bytes, start, Math.min(end, bytes.byteLength));
+        },
+      };
     return ranged;
   }
 
@@ -117,7 +123,11 @@ export class MemoryProvider implements IOProvider<PayloadKind.Js> {
     }
   }
 
-  #stream(data: Uint8Array, start: number, end: number): ReadableStream<JsItem> {
+  #stream(
+    data: Uint8Array,
+    start: number,
+    end: number,
+  ): ReadableStream<JsItem> {
     let position = start;
     let failAfterFirst = false;
     if (this.failMidStream > 0) {

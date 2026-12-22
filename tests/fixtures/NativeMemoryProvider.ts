@@ -35,12 +35,16 @@ export class NativeMemoryProvider implements IOProvider<PayloadKind.Native> {
     return this.memory.delete(path);
   }
 
-  async getReadableStream(path: string): Promise<StreamHandle<PayloadKind.Native>> {
+  async getReadableStream(
+    path: string,
+  ): Promise<StreamHandle<PayloadKind.Native>> {
     const handle = await this.memory.getReadableStream(path);
     const native: StreamHandle<PayloadKind.Native> = {
       kind: PayloadKind.Native,
       bounded: handle.bounded,
-      stream: this.#toNative(handle.stream as ReadableStream<Item<PayloadKind.Js>>),
+      stream: this.#toNative(
+        handle.stream as ReadableStream<Item<PayloadKind.Js>>,
+      ),
     };
     if (!isRangeReadable(handle)) {
       return native;
@@ -52,15 +56,21 @@ export class NativeMemoryProvider implements IOProvider<PayloadKind.Native> {
     } as StreamHandle<PayloadKind.Native>;
   }
 
-  async getWritableStream(path: string): Promise<StreamHandle<PayloadKind.Native>> {
+  async getWritableStream(
+    path: string,
+  ): Promise<StreamHandle<PayloadKind.Native>> {
     const handle = await this.memory.getWritableStream(path);
-    const writer = (handle.stream as WritableStream<Item<PayloadKind.Js>>).getWriter();
+    const writer = (
+      handle.stream as WritableStream<Item<PayloadKind.Js>>
+    ).getWriter();
     return {
       kind: PayloadKind.Native,
       stream: new WritableStream<NativeItem>({
         async write(item) {
           const { ptr: address, length } = item.payload;
-          const data = new Uint8Array(toArrayBuffer(address as never, 0, length)).slice();
+          const data = new Uint8Array(
+            toArrayBuffer(address as never, 0, length),
+          ).slice();
           item.payload.release();
           await writer.write({ payload: { kind: PayloadKind.Js, data } });
         },
@@ -70,7 +80,9 @@ export class NativeMemoryProvider implements IOProvider<PayloadKind.Native> {
     };
   }
 
-  #toNative(source: ReadableStream<Item<PayloadKind.Js>>): ReadableStream<NativeItem> {
+  #toNative(
+    source: ReadableStream<Item<PayloadKind.Js>>,
+  ): ReadableStream<NativeItem> {
     const reader = source.getReader();
     let cancelled = false;
     return new ReadableStream<NativeItem>(
