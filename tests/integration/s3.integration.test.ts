@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { S3IOProvider } from "@flowscripter/io-plugin-s3";
+import type { ProviderResolver } from "@flowscripter/pluggable-io-framework-api";
 import { HttpGateway } from "../../index.ts";
 import type { GatewayGrant } from "../../index.ts";
 import { bytesOf } from "../fixtures/MemoryProvider.ts";
+import { createPluginStore, type PluginStore } from "../fixtures/pluginStore.ts";
 
 const endpoint = process.env.S3_TEST_ENDPOINT;
 const bucket = process.env.S3_TEST_BUCKET;
@@ -17,22 +18,32 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
   const prefix = `gateway-test-${crypto.randomUUID()}`;
   let gateway: HttpGateway;
   let grant: GatewayGrant;
+  let store: PluginStore;
 
-  beforeAll(() => {
+  beforeAll(async () => {
     gateway = HttpGateway.start();
-    const provider = new S3IOProvider({
-      bucket: bucket as string,
-      region,
-      endpoint,
-      accessKeyId,
-      secretAccessKey,
+    store = await createPluginStore(["@flowscripter/io-plugin-s3"]);
+    // An `s3://` string can't carry the endpoint and credentials, so the
+    // discovered registry is given the structured location instead.
+    const resolver: ProviderResolver = {
+      createProviderForLocation: (_location, options) =>
+        store.registry.createProviderForLocation(
+          {
+            protocol: "s3",
+            location: { bucket, region, endpoint, accessKeyId, secretAccessKey, path: prefix },
+          },
+          options,
+        ),
+    };
+    grant = await gateway.grantLocation(resolver, `s3://${bucket}/${prefix}/`, {
+      scope: "read-write",
     });
-    grant = gateway.grant(provider, { kind: "container", key: prefix }, { scope: "read-write" });
   });
 
   afterAll(async () => {
     await fetch(grant.urlFor("object.bin"), { method: "DELETE" });
     await gateway.close();
+    await store.cleanup();
   });
 
   test("PUT stores an object", async () => {

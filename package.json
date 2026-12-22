@@ -1,6 +1,6 @@
 {
   "name": "@flowscripter/io-gateway-http",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Local HTTP gateway serving pluggable-io-framework IOProvider locations to tools that only speak HTTP",
   "keywords": [
     "bun",
@@ -46,6 +46,7 @@
     "@flowscripter/pluggable-io-framework-api": "^3.2.1"
   },
   "devDependencies": {
+    "@flowscripter/dynamic-plugin-framework": "^2.4.0",
     "@flowscripter/io-plugin-filesystem": "^2.2.2",
     "@flowscripter/io-plugin-filesystem-native": "^1.5.3",
     "@flowscripter/io-plugin-http": "^1.2.1",

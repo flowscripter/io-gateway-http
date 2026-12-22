@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,10 +9,9 @@ import {
   type ProviderResolver,
   toWebReadableStream,
 } from "@flowscripter/pluggable-io-framework-api";
-import { FilesystemIOProvider } from "@flowscripter/io-plugin-filesystem";
-import { HttpIOProvider } from "@flowscripter/io-plugin-http";
 import { HttpGateway } from "../index.ts";
 import { bytesOf, MemoryProvider } from "./fixtures/MemoryProvider.ts";
+import { createPluginStore, type PluginStore } from "./fixtures/pluginStore.ts";
 
 const retry = { maxRetries: 2, backoffMs: () => 0 };
 let gateway: HttpGateway;
@@ -224,11 +223,28 @@ describe("HttpGateway close", () => {
 });
 
 describe("HttpGateway with io-plugin-http as the client", () => {
-  const client = new HttpIOProvider({});
+  let httpStore: PluginStore;
+  let fsStore: PluginStore;
+
+  beforeAll(async () => {
+    httpStore = await createPluginStore(["@flowscripter/io-plugin-http"]);
+    fsStore = await createPluginStore(["@flowscripter/io-plugin-filesystem"]);
+  });
+
+  afterAll(async () => {
+    await httpStore.cleanup();
+    await fsStore.cleanup();
+  });
+
+  /** The io-plugin-http provider the store's registry creates for `url`. */
+  async function clientFor(url: string): Promise<IOProvider> {
+    return (await httpStore.registry.createProviderForLocation(url)).provider;
+  }
 
   test("reads, ranges and properties of a memory provider", async () => {
     const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
     const url = grant.urlFor("movie.mp4");
+    const client = await clientFor(url);
     const properties = await client.getProperties(url);
     expect(properties.size).toBe(1_000_000);
     expect(properties.contentType).toBe("video/mp4");
@@ -253,6 +269,7 @@ describe("HttpGateway with io-plugin-http as the client", () => {
       { scope: "read-write" },
     );
     const url = grant.urlFor("up.bin");
+    const client = await clientFor(url);
     const handle = await client.getWritableStream(url);
     const writer = (handle.stream as WritableStream).getWriter();
     await writer.write({ payload: { kind: PayloadKind.Js, data: new Uint8Array([7, 8]) } });
@@ -266,13 +283,9 @@ describe("HttpGateway with io-plugin-http as the client", () => {
     const dir = await mkdtemp(join(tmpdir(), "gateway-"));
     try {
       await writeFile(join(dir, "a.txt"), "hello gateway");
-      const fsProvider = new FilesystemIOProvider();
-      const grant = gateway.grant(
-        fsProvider,
-        { kind: "container", key: dir },
-        { scope: "read-write" },
-      );
+      const grant = await gateway.grantLocation(fsStore.registry, dir, { scope: "read-write" });
       const url = grant.urlFor("a.txt");
+      const client = await clientFor(url);
       expect((await client.getProperties(url)).size).toBe(13);
       const ranged = await fetch(url, { headers: { range: "bytes=6-12" } });
       expect(await ranged.text()).toBe("gateway");

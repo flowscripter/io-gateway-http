@@ -2,17 +2,16 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FilesystemIOProvider } from "@flowscripter/io-plugin-filesystem";
-import {
-  NativeFilesystemIOProvider,
-  nativeFilesystemConfigSchema,
-} from "@flowscripter/io-plugin-filesystem-native";
+import type { IOProvider, ProviderResolver } from "@flowscripter/pluggable-io-framework-api";
 import { HttpGateway } from "../index.ts";
 import { bytesOf } from "./fixtures/MemoryProvider.ts";
+import { createPluginStore, type PluginStore } from "./fixtures/pluginStore.ts";
 
 const size = 3 * 1024 * 1024 + 17;
 let dir: string;
 let gateway: HttpGateway;
+let jsStore: PluginStore;
+let nativeStore: PluginStore;
 
 interface Observed {
   readonly status: number;
@@ -31,16 +30,18 @@ async function observe(response: Response): Promise<Observed> {
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "gateway-native-"));
   gateway = HttpGateway.start();
+  jsStore = await createPluginStore(["@flowscripter/io-plugin-filesystem"]);
+  nativeStore = await createPluginStore(["@flowscripter/io-plugin-filesystem-native"]);
 });
 
 afterAll(async () => {
   await gateway.close();
+  await jsStore.cleanup();
+  await nativeStore.cleanup();
   await rm(dir, { recursive: true, force: true });
 });
 
 describe("HttpGateway serving io-plugin-filesystem-native", () => {
-  const native = () => new NativeFilesystemIOProvider(nativeFilesystemConfigSchema.parse({}));
-
   async function grants(name: string) {
     const root = await mkdtemp(join(dir, `${name}-`));
     const js = join(root, "js");
@@ -48,15 +49,12 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
     for (const path of [js, nat]) {
       await Bun.write(join(path, "media.bin"), bytesOf(size));
     }
+    // The same code grants both: only the plugin installed in the store differs.
+    const grantFrom = (store: PluginStore, path: string) =>
+      gateway.grantLocation(store.registry, path, { scope: "read-write" });
     return {
-      js: gateway.grant(
-        new FilesystemIOProvider(),
-        { kind: "container", key: js },
-        {
-          scope: "read-write",
-        },
-      ),
-      native: gateway.grant(native(), { kind: "container", key: nat }, { scope: "read-write" }),
+      js: await grantFrom(jsStore, js),
+      native: await grantFrom(nativeStore, nat),
       js_root: js,
       native_root: nat,
     };
@@ -123,7 +121,6 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
   test("a client disconnect cancels the native read", async () => {
     const { native_root } = await grants("cancel");
     await Bun.write(join(native_root, "huge.bin"), new Uint8Array(64 * 1024 * 1024));
-    const provider = native();
     const cancelled: unknown[] = [];
     const spy = (stream: ReadableStream) => {
       const reader = stream.getReader();
@@ -142,18 +139,25 @@ describe("HttpGateway serving io-plugin-filesystem-native", () => {
         { highWaterMark: 0 },
       );
     };
-    const spied = Object.assign(Object.create(provider), {
-      getReadableStream: async (path: string) => {
-        const handle = await provider.getReadableStream(path);
-        return {
-          ...handle,
-          stream: spy(handle.stream as ReadableStream),
-          readRange: async (start: number, end: number) =>
-            spy(await (handle as never as RangeOpener).readRange(start, end)),
-        };
+    const spying: ProviderResolver = {
+      async createProviderForLocation(location, options) {
+        const resolved = await nativeStore.registry.createProviderForLocation(location, options);
+        const provider = resolved.provider;
+        const spied = Object.assign(Object.create(provider), {
+          getReadableStream: async (path: string) => {
+            const handle = await provider.getReadableStream(path);
+            return {
+              ...handle,
+              stream: spy(handle.stream as ReadableStream),
+              readRange: async (start: number, end: number) =>
+                spy(await (handle as never as RangeOpener).readRange(start, end)),
+            };
+          },
+        }) as IOProvider;
+        return { ...resolved, provider: spied };
       },
-    }) as NativeFilesystemIOProvider;
-    const grant = gateway.grant(spied, { kind: "container", key: native_root }, { scope: "read" });
+    };
+    const grant = await gateway.grantLocation(spying, native_root, { scope: "read" });
     const response = await fetch(grant.urlFor("huge.bin"), { headers: { range: "bytes=0-" } });
     const reader = response.body!.getReader();
     await reader.read();
