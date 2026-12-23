@@ -3,14 +3,19 @@ import type { ProviderResolver } from "@flowscripter/pluggable-io-framework-api"
 import { HttpGateway } from "../../index.ts";
 import type { GatewayGrant } from "../../index.ts";
 import { bytesOf } from "../fixtures/MemoryProvider.ts";
-import { createPluginStore, type PluginStore } from "../fixtures/pluginStore.ts";
+import {
+  createPluginStore,
+  type PluginStore,
+} from "../fixtures/pluginStore.ts";
 
 const endpoint = process.env.S3_TEST_ENDPOINT;
 const bucket = process.env.S3_TEST_BUCKET;
 const accessKeyId = process.env.S3_TEST_ACCESS_KEY_ID;
 const secretAccessKey = process.env.S3_TEST_SECRET_ACCESS_KEY;
 const region = process.env.S3_TEST_REGION ?? "us-east-1";
-const configured = Boolean(endpoint && bucket && accessKeyId && secretAccessKey);
+const configured = Boolean(
+  endpoint && bucket && accessKeyId && secretAccessKey,
+);
 
 const size = 300_000;
 
@@ -30,7 +35,14 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
         store.registry.createProviderForLocation(
           {
             protocol: "s3",
-            location: { bucket, region, endpoint, accessKeyId, secretAccessKey, path: prefix },
+            location: {
+              bucket,
+              region,
+              endpoint,
+              accessKeyId,
+              secretAccessKey,
+              path: prefix,
+            },
           },
           options,
         ),
@@ -57,7 +69,9 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
   });
 
   test("HEAD reports size and advertises ranges", async () => {
-    const response = await fetch(grant.urlFor("object.bin"), { method: "HEAD" });
+    const response = await fetch(grant.urlFor("object.bin"), {
+      method: "HEAD",
+    });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-length")).toBe(String(size));
     expect(response.headers.get("accept-ranges")).toBe("bytes");
@@ -67,7 +81,9 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
   test("GET returns the whole object", async () => {
     const response = await fetch(grant.urlFor("object.bin"));
     expect(response.status).toBe(200);
-    expect(Buffer.from(await response.arrayBuffer())).toEqual(Buffer.from(bytesOf(size)));
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(
+      Buffer.from(bytesOf(size)),
+    );
   });
 
   test("a ranged GET is a 206", async () => {
@@ -75,7 +91,9 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
       headers: { range: "bytes=1000-1999" },
     });
     expect(response.status).toBe(206);
-    expect(response.headers.get("content-range")).toBe(`bytes 1000-1999/${size}`);
+    expect(response.headers.get("content-range")).toBe(
+      `bytes 1000-1999/${size}`,
+    );
     expect(Buffer.from(await response.arrayBuffer())).toEqual(
       Buffer.from(bytesOf(size).slice(1000, 2000)),
     );
@@ -91,17 +109,25 @@ describe.skipIf(!configured)("HttpGateway serving an s3 bucket", () => {
 
   test("a multi-range, malformed or inverted range serves the whole object with a 200", async () => {
     for (const range of ["bytes=0-1,5-9", "bytes=abc", "bytes=9-3"]) {
-      const response = await fetch(grant.urlFor("object.bin"), { headers: { range } });
+      const response = await fetch(grant.urlFor("object.bin"), {
+        headers: { range },
+      });
       expect(response.status).toBe(200);
       expect(response.headers.get("content-range")).toBeNull();
-      expect(Buffer.from(await response.arrayBuffer())).toEqual(Buffer.from(bytesOf(size)));
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(
+        Buffer.from(bytesOf(size)),
+      );
     }
   });
 
   test("DELETE removes the object and a later HEAD and GET are 404", async () => {
-    const response = await fetch(grant.urlFor("object.bin"), { method: "DELETE" });
+    const response = await fetch(grant.urlFor("object.bin"), {
+      method: "DELETE",
+    });
     expect(response.status).toBeLessThan(300);
-    expect((await fetch(grant.urlFor("object.bin"), { method: "HEAD" })).status).toBe(404);
+    expect(
+      (await fetch(grant.urlFor("object.bin"), { method: "HEAD" })).status,
+    ).toBe(404);
     expect((await fetch(grant.urlFor("object.bin"))).status).toBe(404);
   });
 });

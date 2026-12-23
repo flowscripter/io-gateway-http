@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { PayloadKind, TransientIOError, type Item } from "@flowscripter/pluggable-io-framework-api";
+import {
+  PayloadKind,
+  TransientIOError,
+  type Item,
+} from "@flowscripter/pluggable-io-framework-api";
 import { createResumingReadStream } from "../../src/stream/createResumingReadStream.ts";
 
 const retry = { maxRetries: 2, backoffMs: () => 0 };
 
-function source(chunks: number[][], failure?: Error): ReadableStream<Item<PayloadKind.Js>> {
+function source(
+  chunks: number[][],
+  failure?: Error,
+): ReadableStream<Item<PayloadKind.Js>> {
   let index = 0;
   return new ReadableStream({
     pull(controller) {
@@ -15,7 +22,9 @@ function source(chunks: number[][], failure?: Error): ReadableStream<Item<Payloa
         return;
       }
       index += 1;
-      controller.enqueue({ payload: { kind: PayloadKind.Js, data: Uint8Array.from(chunk) } });
+      controller.enqueue({
+        payload: { kind: PayloadKind.Js, data: Uint8Array.from(chunk) },
+      });
     },
   });
 }

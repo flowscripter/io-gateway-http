@@ -7,20 +7,40 @@ describe("parseRange", () => {
   });
 
   test("closed range has an exclusive end", () => {
-    expect(parseRange("bytes=10-19", 100)).toEqual({ kind: "range", start: 10, end: 20 });
+    expect(parseRange("bytes=10-19", 100)).toEqual({
+      kind: "range",
+      start: 10,
+      end: 20,
+    });
   });
 
   test("end past the size is clamped", () => {
-    expect(parseRange("bytes=90-500", 100)).toEqual({ kind: "range", start: 90, end: 100 });
+    expect(parseRange("bytes=90-500", 100)).toEqual({
+      kind: "range",
+      start: 90,
+      end: 100,
+    });
   });
 
   test("open-ended range runs to the size", () => {
-    expect(parseRange("bytes=40-", 100)).toEqual({ kind: "range", start: 40, end: 100 });
+    expect(parseRange("bytes=40-", 100)).toEqual({
+      kind: "range",
+      start: 40,
+      end: 100,
+    });
   });
 
   test("suffix range", () => {
-    expect(parseRange("bytes=-10", 100)).toEqual({ kind: "range", start: 90, end: 100 });
-    expect(parseRange("bytes=-500", 100)).toEqual({ kind: "range", start: 0, end: 100 });
+    expect(parseRange("bytes=-10", 100)).toEqual({
+      kind: "range",
+      start: 90,
+      end: 100,
+    });
+    expect(parseRange("bytes=-500", 100)).toEqual({
+      kind: "range",
+      start: 0,
+      end: 100,
+    });
   });
 
   test("start at or past the size is unsatisfiable", () => {

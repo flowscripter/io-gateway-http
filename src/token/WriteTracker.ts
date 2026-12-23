@@ -15,7 +15,11 @@ export class WriteTracker {
   #inFlight = 0;
 
   /** Runs `operation`, recording it as a result and as in flight until it settles. */
-  async track(operation: WriteResult["operation"], path: string, run: () => Promise<void>) {
+  async track(
+    operation: WriteResult["operation"],
+    path: string,
+    run: () => Promise<void>,
+  ) {
     this.#inFlight += 1;
     try {
       await run();

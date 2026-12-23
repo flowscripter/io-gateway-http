@@ -4,14 +4,19 @@ import {
   toWebReadableStream,
   TransientIOError,
 } from "@flowscripter/pluggable-io-framework-api";
-import { backoff, type RetryOptions } from "@flowscripter/pluggable-io-framework";
+import {
+  backoff,
+  type RetryOptions,
+} from "@flowscripter/pluggable-io-framework";
 
 export interface ResumingReadOptions {
   readonly initial: ReadableStream<Item<PayloadKind.Js>>;
   /** Byte offset in the entry at which `initial` starts. */
   readonly startOffset: number;
   /** Opens a stream from the given byte offset, or omit to disable resuming. */
-  readonly reopen?: (offset: number) => Promise<ReadableStream<Item<PayloadKind.Js>>>;
+  readonly reopen?: (
+    offset: number,
+  ) => Promise<ReadableStream<Item<PayloadKind.Js>>>;
   readonly retry: RetryOptions;
 }
 
@@ -22,7 +27,9 @@ export interface ResumingReadOptions {
  * failures are counted against `retry.maxRetries` and reset once data arrives.
  * Cancelling the returned stream cancels the provider stream.
  */
-export function createResumingReadStream(options: ResumingReadOptions): ReadableStream<Uint8Array> {
+export function createResumingReadStream(
+  options: ResumingReadOptions,
+): ReadableStream<Uint8Array> {
   const { reopen, retry } = options;
   let offset = options.startOffset;
   let failures = 0;

@@ -4,7 +4,10 @@ import {
   type LocationTarget,
   type ProviderResolver,
 } from "@flowscripter/pluggable-io-framework-api";
-import { DEFAULT_RETRY, type RetryOptions } from "@flowscripter/pluggable-io-framework";
+import {
+  DEFAULT_RETRY,
+  type RetryOptions,
+} from "@flowscripter/pluggable-io-framework";
 import { resolveTokenPath } from "./http/resolveTokenPath.ts";
 import { GatewayGrant, type GrantScope } from "./token/GatewayGrant.ts";
 
@@ -18,7 +21,9 @@ export interface GrantOptions {
 }
 
 function randomToken(): string {
-  return Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
+  return Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString(
+    "base64url",
+  );
 }
 
 /**
@@ -56,7 +61,11 @@ export class HttpGateway {
    * either payload kind (a `native` one must produce `host` payloads) and
    * stays owned by the caller.
    */
-  grant(provider: IOProvider, target: LocationTarget, options: GrantOptions): GatewayGrant {
+  grant(
+    provider: IOProvider,
+    target: LocationTarget,
+    options: GrantOptions,
+  ): GatewayGrant {
     return this.#addGrant(provider, target, options, false);
   }
 
@@ -71,9 +80,12 @@ export class HttpGateway {
     location: string,
     options: GrantOptions,
   ): Promise<GatewayGrant> {
-    const { provider, target } = await resolver.createProviderForLocation(location, {
-      domain: HOST_DOMAIN,
-    });
+    const { provider, target } = await resolver.createProviderForLocation(
+      location,
+      {
+        domain: HOST_DOMAIN,
+      },
+    );
     try {
       return this.#addGrant(provider, target, options, true);
     } catch (error) {
@@ -105,7 +117,9 @@ export class HttpGateway {
     ownsProvider: boolean,
   ): GatewayGrant {
     if (target.kind === "pattern") {
-      throw new TypeError("A pattern location cannot be served; use its container");
+      throw new TypeError(
+        "A pattern location cannot be served; use its container",
+      );
     }
     const token = randomToken();
     const grant = new GatewayGrant({
@@ -126,7 +140,8 @@ export class HttpGateway {
     if (resolved.kind === "malformed") {
       return new Response("Bad Request", { status: 400 });
     }
-    const grant = resolved.kind === "ok" ? this.#grants.get(resolved.token) : undefined;
+    const grant =
+      resolved.kind === "ok" ? this.#grants.get(resolved.token) : undefined;
     if (resolved.kind === "escape") {
       return new Response("Forbidden", { status: 403 });
     }

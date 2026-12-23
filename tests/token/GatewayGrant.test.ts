@@ -9,7 +9,10 @@ let provider: MemoryProvider;
 
 function grant(
   scope: GrantScope = "read-write",
-  target: { kind: "entry" | "container"; key: string } = { kind: "container", key: "root" },
+  target: { kind: "entry" | "container"; key: string } = {
+    kind: "container",
+    key: "root",
+  },
   ownsProvider = false,
 ): GatewayGrant {
   return new GatewayGrant({
@@ -23,7 +26,11 @@ function grant(
   });
 }
 
-function request(method: string, headers: Record<string, string> = {}, body?: BodyInit) {
+function request(
+  method: string,
+  headers: Record<string, string> = {},
+  body?: BodyInit,
+) {
   return new Request("http://127.0.0.1:1/tok/x", { method, headers, body });
 }
 
@@ -41,7 +48,9 @@ beforeEach(() => {
 describe("GatewayGrant", () => {
   test("urls", () => {
     expect(grant().url).toBe("http://127.0.0.1:1/tok/");
-    expect(grant().urlFor("dir/a b.bin")).toBe("http://127.0.0.1:1/tok/dir/a%20b.bin");
+    expect(grant().urlFor("dir/a b.bin")).toBe(
+      "http://127.0.0.1:1/tok/dir/a%20b.bin",
+    );
     const entry = grant("read", { kind: "entry", key: "root/movie.mp4" });
     expect(entry.url).toBe("http://127.0.0.1:1/tok/movie.mp4");
     expect(() => entry.urlFor("x")).toThrow(TypeError);
@@ -54,7 +63,9 @@ describe("GatewayGrant", () => {
     expect(response.headers.get("accept-ranges")).toBe("bytes");
     expect(response.headers.get("content-type")).toBe("video/mp4");
     expect(response.headers.get("etag")).toBe('"abc"');
-    expect(response.headers.get("last-modified")).toBe("Fri, 02 Jan 2026 03:04:05 GMT");
+    expect(response.headers.get("last-modified")).toBe(
+      "Fri, 02 Jan 2026 03:04:05 GMT",
+    );
   });
 
   test("HEAD without range support advertises none", async () => {
@@ -71,9 +82,10 @@ describe("GatewayGrant", () => {
   });
 
   test("GET with a range returns 206 with an inclusive Content-Range", async () => {
-    const response = await grant().handle(request("GET", { range: "bytes=100-199" }), [
-      "movie.mp4",
-    ]);
+    const response = await grant().handle(
+      request("GET", { range: "bytes=100-199" }),
+      ["movie.mp4"],
+    );
     expect(response.status).toBe(206);
     expect(response.headers.get("content-range")).toBe(`bytes 100-199/${size}`);
     expect(response.headers.get("content-length")).toBe("100");
@@ -82,29 +94,39 @@ describe("GatewayGrant", () => {
   });
 
   test("open-ended and suffix ranges", async () => {
-    const open = await grant().handle(request("GET", { range: `bytes=${size - 5}-` }), [
+    const open = await grant().handle(
+      request("GET", { range: `bytes=${size - 5}-` }),
+      ["movie.mp4"],
+    );
+    expect(open.status).toBe(206);
+    expect(open.headers.get("content-range")).toBe(
+      `bytes ${size - 5}-${size - 1}/${size}`,
+    );
+    expect(await bodyOf(open)).toEqual(bytesOf(size).slice(size - 5));
+    const suffix = await grant().handle(request("GET", { range: "bytes=-7" }), [
       "movie.mp4",
     ]);
-    expect(open.status).toBe(206);
-    expect(open.headers.get("content-range")).toBe(`bytes ${size - 5}-${size - 1}/${size}`);
-    expect(await bodyOf(open)).toEqual(bytesOf(size).slice(size - 5));
-    const suffix = await grant().handle(request("GET", { range: "bytes=-7" }), ["movie.mp4"]);
     expect(suffix.status).toBe(206);
-    expect(suffix.headers.get("content-range")).toBe(`bytes ${size - 7}-${size - 1}/${size}`);
+    expect(suffix.headers.get("content-range")).toBe(
+      `bytes ${size - 7}-${size - 1}/${size}`,
+    );
     expect(await bodyOf(suffix)).toEqual(bytesOf(size).slice(size - 7));
   });
 
   test("an unsatisfiable range is a 416", async () => {
-    const response = await grant().handle(request("GET", { range: `bytes=${size}-` }), [
-      "movie.mp4",
-    ]);
+    const response = await grant().handle(
+      request("GET", { range: `bytes=${size}-` }),
+      ["movie.mp4"],
+    );
     expect(response.status).toBe(416);
     expect(response.headers.get("content-range")).toBe(`bytes */${size}`);
   });
 
   test("a multi-range, malformed or inverted range serves the whole entry with a 200", async () => {
     for (const range of ["bytes=0-1,5-9", "bytes=abc", "bytes=9-3"]) {
-      const response = await grant().handle(request("GET", { range }), ["movie.mp4"]);
+      const response = await grant().handle(request("GET", { range }), [
+        "movie.mp4",
+      ]);
       expect(response.status).toBe(200);
       expect(response.headers.get("content-range")).toBeNull();
       expect(response.headers.get("accept-ranges")).toBe("bytes");
@@ -113,7 +135,10 @@ describe("GatewayGrant", () => {
   });
 
   test("a range in another unit serves the whole entry with a 200", async () => {
-    const response = await grant().handle(request("GET", { range: "items=0-1" }), ["movie.mp4"]);
+    const response = await grant().handle(
+      request("GET", { range: "items=0-1" }),
+      ["movie.mp4"],
+    );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-range")).toBeNull();
     expect(await bodyOf(response)).toEqual(bytesOf(size));
@@ -121,7 +146,10 @@ describe("GatewayGrant", () => {
 
   test("a range on an entry without range support is served whole", async () => {
     provider.rangeable = false;
-    const response = await grant().handle(request("GET", { range: "bytes=10-20" }), ["movie.mp4"]);
+    const response = await grant().handle(
+      request("GET", { range: "bytes=10-20" }),
+      ["movie.mp4"],
+    );
     expect(response.status).toBe(200);
     expect(response.headers.get("accept-ranges")).toBe("none");
     expect(await bodyOf(response)).toEqual(bytesOf(size));
@@ -129,7 +157,10 @@ describe("GatewayGrant", () => {
 
   test("an unbounded source is streamed with no length and no ranges", async () => {
     provider.bounded = false;
-    const response = await grant().handle(request("GET", { range: "bytes=10-20" }), ["movie.mp4"]);
+    const response = await grant().handle(
+      request("GET", { range: "bytes=10-20" }),
+      ["movie.mp4"],
+    );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-length")).toBeNull();
     expect(response.headers.get("accept-ranges")).toBe("none");
@@ -139,7 +170,9 @@ describe("GatewayGrant", () => {
   test("range handles are reused across range requests", async () => {
     const instance = grant();
     for (const range of ["bytes=0-9", "bytes=50-59", "bytes=90-99"]) {
-      await bodyOf(await instance.handle(request("GET", { range }), ["movie.mp4"]));
+      await bodyOf(
+        await instance.handle(request("GET", { range }), ["movie.mp4"]),
+      );
     }
     expect(provider.opens).toBe(1);
   });
@@ -151,11 +184,15 @@ describe("GatewayGrant", () => {
   });
 
   test("Connection: close is echoed", async () => {
-    const response = await grant().handle(request("HEAD", { connection: "close" }), ["movie.mp4"]);
+    const response = await grant().handle(
+      request("HEAD", { connection: "close" }),
+      ["movie.mp4"],
+    );
     expect(response.headers.get("connection")).toBe("close");
-    const keepAlive = await grant().handle(request("HEAD", { connection: "keep-alive" }), [
-      "movie.mp4",
-    ]);
+    const keepAlive = await grant().handle(
+      request("HEAD", { connection: "keep-alive" }),
+      ["movie.mp4"],
+    );
     expect(keepAlive.headers.get("connection")).toBeNull();
   });
 
@@ -180,7 +217,10 @@ describe("GatewayGrant", () => {
 
   test("a mid-stream failure resumes a range read", async () => {
     provider.failMidStream = 1;
-    const response = await grant().handle(request("GET", { range: "bytes=10-" }), ["movie.mp4"]);
+    const response = await grant().handle(
+      request("GET", { range: "bytes=10-" }),
+      ["movie.mp4"],
+    );
     expect(await bodyOf(response)).toEqual(bytesOf(size).slice(10));
   });
 
@@ -198,20 +238,30 @@ describe("GatewayGrant", () => {
 
   test("an entry root serves only its own name", async () => {
     const entry = grant("read", { kind: "entry", key: "root/movie.mp4" });
-    expect((await entry.handle(request("GET"), ["movie.mp4"])).status).toBe(200);
-    expect((await entry.handle(request("GET"), ["other.mp4"])).status).toBe(404);
-    expect((await entry.handle(request("GET"), ["movie.mp4", "x"])).status).toBe(404);
+    expect((await entry.handle(request("GET"), ["movie.mp4"])).status).toBe(
+      200,
+    );
+    expect((await entry.handle(request("GET"), ["other.mp4"])).status).toBe(
+      404,
+    );
+    expect(
+      (await entry.handle(request("GET"), ["movie.mp4", "x"])).status,
+    ).toBe(404);
   });
 
   test("PUT streams the body to the provider and records the result", async () => {
     const instance = grant();
-    const response = await instance.handle(request("PUT", {}, new Uint8Array([1, 2, 3])), [
-      "dir",
-      "new.bin",
-    ]);
+    const response = await instance.handle(
+      request("PUT", {}, new Uint8Array([1, 2, 3])),
+      ["dir", "new.bin"],
+    );
     expect(response.status).toBe(201);
-    expect(provider.files.get("root/dir/new.bin")).toEqual(new Uint8Array([1, 2, 3]));
-    expect(await instance.settled()).toEqual([{ operation: "write", path: "dir/new.bin" }]);
+    expect(provider.files.get("root/dir/new.bin")).toEqual(
+      new Uint8Array([1, 2, 3]),
+    );
+    expect(await instance.settled()).toEqual([
+      { operation: "write", path: "dir/new.bin" },
+    ]);
   });
 
   test("POST with no body writes an empty entry", async () => {
@@ -223,7 +273,10 @@ describe("GatewayGrant", () => {
   test("a failed write is a 502 and is recorded as an error", async () => {
     provider.failWrite = new PermanentIOError("denied");
     const instance = grant();
-    const response = await instance.handle(request("PUT", {}, new Uint8Array([1])), ["x"]);
+    const response = await instance.handle(
+      request("PUT", {}, new Uint8Array([1])),
+      ["x"],
+    );
     expect(response.status).toBe(502);
     const [result] = await instance.settled();
     expect(result?.error).toBeDefined();
@@ -232,9 +285,13 @@ describe("GatewayGrant", () => {
 
   test("DELETE removes the entry", async () => {
     const instance = grant();
-    expect((await instance.handle(request("DELETE"), ["movie.mp4"])).status).toBe(204);
+    expect(
+      (await instance.handle(request("DELETE"), ["movie.mp4"])).status,
+    ).toBe(204);
     expect(provider.deleted).toEqual(["root/movie.mp4"]);
-    expect((await instance.handle(request("DELETE"), ["movie.mp4"])).status).toBe(404);
+    expect(
+      (await instance.handle(request("DELETE"), ["movie.mp4"])).status,
+    ).toBe(404);
   });
 
   test("DELETE is a 405 when the provider has no delete", async () => {
@@ -249,24 +306,38 @@ describe("GatewayGrant", () => {
 
   test("a read-only scope forbids writes and deletes", async () => {
     const instance = grant("read");
-    expect((await instance.handle(request("PUT", {}, new Uint8Array([1])), ["a"])).status).toBe(
-      403,
-    );
-    expect((await instance.handle(request("DELETE"), ["movie.mp4"])).status).toBe(403);
+    expect(
+      (await instance.handle(request("PUT", {}, new Uint8Array([1])), ["a"]))
+        .status,
+    ).toBe(403);
+    expect(
+      (await instance.handle(request("DELETE"), ["movie.mp4"])).status,
+    ).toBe(403);
     expect(provider.files.has("root/a")).toBe(false);
   });
 
   test("a write invalidates the cached range handle", async () => {
     const instance = grant();
-    await bodyOf(await instance.handle(request("GET", { range: "bytes=0-9" }), ["movie.mp4"]));
-    await instance.handle(request("PUT", {}, new Uint8Array([9, 9])), ["movie.mp4"]);
-    const response = await instance.handle(request("GET", { range: "bytes=0-1" }), ["movie.mp4"]);
+    await bodyOf(
+      await instance.handle(request("GET", { range: "bytes=0-9" }), [
+        "movie.mp4",
+      ]),
+    );
+    await instance.handle(request("PUT", {}, new Uint8Array([9, 9])), [
+      "movie.mp4",
+    ]);
+    const response = await instance.handle(
+      request("GET", { range: "bytes=0-1" }),
+      ["movie.mp4"],
+    );
     expect(await bodyOf(response)).toEqual(new Uint8Array([9, 9]));
     expect(provider.opens).toBe(2);
   });
 
   test("other methods are 405", async () => {
-    expect((await grant().handle(request("PATCH"), ["movie.mp4"])).status).toBe(405);
+    expect((await grant().handle(request("PATCH"), ["movie.mp4"])).status).toBe(
+      405,
+    );
   });
 
   test("revoke disposes only an owned provider", async () => {

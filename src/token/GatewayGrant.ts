@@ -8,7 +8,10 @@ import {
   type StreamHandle,
   fromWebReadableStream,
 } from "@flowscripter/pluggable-io-framework-api";
-import { type RetryOptions, withRetry } from "@flowscripter/pluggable-io-framework";
+import {
+  type RetryOptions,
+  withRetry,
+} from "@flowscripter/pluggable-io-framework";
 import { parseRange } from "../http/parseRange.ts";
 import { statusForError } from "../http/statusForError.ts";
 import { createResumingReadStream } from "../stream/createResumingReadStream.ts";
@@ -45,9 +48,12 @@ function jsStream(kind: PayloadKind, stream: ReadableStream<Item>): JsStream {
  * that fails at once gets an error status instead of a failed body. The
  * returned stream yields that chunk and then the rest of `stream`.
  */
-async function started(stream: ReadableStream<Uint8Array>): Promise<ReadableStream<Uint8Array>> {
+async function started(
+  stream: ReadableStream<Uint8Array>,
+): Promise<ReadableStream<Uint8Array>> {
   const reader = stream.getReader();
-  let first: Awaited<ReturnType<typeof reader.read>> | undefined = await reader.read();
+  let first: Awaited<ReturnType<typeof reader.read>> | undefined =
+    await reader.read();
   return new ReadableStream<Uint8Array>(
     {
       async pull(controller) {
@@ -67,7 +73,11 @@ async function started(stream: ReadableStream<Uint8Array>): Promise<ReadableStre
   );
 }
 
-function text(status: number, message: string, headers?: HeadersInit): Response {
+function text(
+  status: number,
+  message: string,
+  headers?: HeadersInit,
+): Response {
   return new Response(message, { status, headers });
 }
 
@@ -90,7 +100,9 @@ export class GatewayGrant {
   get url(): string {
     const { origin, token, target } = this.#init;
     const base = `${origin}/${token}/`;
-    return target.kind === "entry" ? `${base}${encodeURIComponent(baseName(target.key))}` : base;
+    return target.kind === "entry"
+      ? `${base}${encodeURIComponent(baseName(target.key))}`
+      : base;
   }
 
   /** The URL of a path below a container root. */
@@ -128,7 +140,10 @@ export class GatewayGrant {
     }
   }
 
-  async handle(request: Request, segments: readonly string[]): Promise<Response> {
+  async handle(
+    request: Request,
+    segments: readonly string[],
+  ): Promise<Response> {
     const key = this.#resolveKey(segments);
     if (key === undefined) {
       return text(404, "Not Found");
@@ -144,23 +159,33 @@ export class GatewayGrant {
       case "DELETE":
         return this.#delete(key, path);
       default:
-        return text(405, "Method Not Allowed", { Allow: "GET, HEAD, PUT, POST, DELETE" });
+        return text(405, "Method Not Allowed", {
+          Allow: "GET, HEAD, PUT, POST, DELETE",
+        });
     }
   }
 
   #resolveKey(segments: readonly string[]): string | undefined {
     const { target, provider } = this.#init;
     if (target.kind === "entry") {
-      return segments.length === 1 && segments[0] === baseName(target.key) ? target.key : undefined;
+      return segments.length === 1 && segments[0] === baseName(target.key)
+        ? target.key
+        : undefined;
     }
     if (segments.length === 0) {
       return undefined;
     }
-    return segments.reduce((key, segment) => joinKey(provider, key, segment), target.key);
+    return segments.reduce(
+      (key, segment) => joinKey(provider, key, segment),
+      target.key,
+    );
   }
 
   async #open(key: string): Promise<AnyHandle> {
-    return withRetry(() => this.#init.provider.getReadableStream(key), this.#init.retry);
+    return withRetry(
+      () => this.#init.provider.getReadableStream(key),
+      this.#init.retry,
+    );
   }
 
   /** Opens a handle for its range capability only, caching it when it has one. */
@@ -182,7 +207,10 @@ export class GatewayGrant {
     const head = request.method === "HEAD";
     const rangeHeader = request.headers.get("range");
     try {
-      const properties = await withRetry(() => provider.getProperties(key), retry);
+      const properties = await withRetry(
+        () => provider.getProperties(key),
+        retry,
+      );
       if (properties.isContainer) {
         return text(404, "Not Found");
       }
@@ -203,7 +231,10 @@ export class GatewayGrant {
 
       if (head || rangeHeader !== null) {
         const parked = await this.#rangeHandle(key);
-        const rangeable = size !== undefined && parked.bounded !== false && isRangeReadable(parked);
+        const rangeable =
+          size !== undefined &&
+          parked.bounded !== false &&
+          isRangeReadable(parked);
         headers.set("Accept-Ranges", rangeable ? "bytes" : "none");
         if (head) {
           if (size !== undefined && parked.bounded !== false) {
@@ -260,7 +291,11 @@ export class GatewayGrant {
     return new Response(body, { status: 206, headers });
   }
 
-  async #fullResponse(key: string, size: number | undefined, headers: Headers): Promise<Response> {
+  async #fullResponse(
+    key: string,
+    size: number | undefined,
+    headers: Headers,
+  ): Promise<Response> {
     const { retry } = this.#init;
     const handle = await this.#open(key);
     const bounded = size !== undefined && handle.bounded !== false;
@@ -279,7 +314,8 @@ export class GatewayGrant {
         reopen: rangeable
           ? (offset) =>
               withRetry(
-                async () => jsStream(handle.kind, await handle.readRange(offset, size)),
+                async () =>
+                  jsStream(handle.kind, await handle.readRange(offset, size)),
                 retry,
               )
           : undefined,
@@ -304,7 +340,9 @@ export class GatewayGrant {
           return;
         }
         const body = fromWebReadableStream(request.body);
-        await (handle.kind === PayloadKind.Native ? pointToJs(body) : body).pipeTo(sink);
+        await (
+          handle.kind === PayloadKind.Native ? pointToJs(body) : body
+        ).pipeTo(sink);
       });
       return new Response(null, { status: 201 });
     } catch (error) {

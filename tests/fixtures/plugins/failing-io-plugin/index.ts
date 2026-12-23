@@ -27,18 +27,30 @@ const provider = {
       if (state.attempts <= state.transientFailures) {
         throw new TransientIOError("flaky");
       }
-      return { size: 0, lastModified: undefined, isContainer: false, properties: {} };
+      return {
+        size: 0,
+        lastModified: undefined,
+        isContainer: false,
+        properties: {},
+      };
     }
     throw new PermanentIOError(`missing ${path}`);
   },
   async getReadableStream() {
-    return { kind: PayloadKind.Js, stream: new ReadableStream({ start: (c) => c.close() }) };
+    return {
+      kind: PayloadKind.Js,
+      stream: new ReadableStream({ start: (c) => c.close() }),
+    };
   },
   getWritableStream: unsupported,
   async [Symbol.asyncDispose]() {},
 } as unknown as IOProvider<PayloadKind.Js>;
 
-const factory: IOProviderFactory<Record<string, never>, PayloadKind.Js, Record<string, never>> = {
+const factory: IOProviderFactory<
+  Record<string, never>,
+  PayloadKind.Js,
+  Record<string, never>
+> = {
   protocol: "failing",
   kind: PayloadKind.Js,
   configSchema: z.object({}),
@@ -46,7 +58,10 @@ const factory: IOProviderFactory<Record<string, never>, PayloadKind.Js, Record<s
   propertySchema: z.object({}),
   settablePropertySchema: z.object({}),
   parseLocationString: () => ({}),
-  toProviderInputs: () => ({ config: {}, target: { kind: "container", key: "root" } }),
+  toProviderInputs: () => ({
+    config: {},
+    target: { kind: "container", key: "root" },
+  }),
   createProvider: async () => provider,
 };
 

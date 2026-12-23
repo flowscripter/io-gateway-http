@@ -8,10 +8,22 @@ const ioPlugin = /^@flowscripter\/io-plugin-/;
 
 describe("IO plugins", () => {
   test("are not dependencies, peer dependencies or optional dependencies", () => {
-    const manifest = packageJson as Record<string, Record<string, string> | unknown>;
-    for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
-      const names = Object.keys((manifest[field] as Record<string, string> | undefined) ?? {});
-      expect({ field, plugins: names.filter((name) => ioPlugin.test(name)) }).toEqual({
+    const manifest = packageJson as Record<
+      string,
+      Record<string, string> | unknown
+    >;
+    for (const field of [
+      "dependencies",
+      "peerDependencies",
+      "optionalDependencies",
+    ]) {
+      const names = Object.keys(
+        (manifest[field] as Record<string, string> | undefined) ?? {},
+      );
+      expect({
+        field,
+        plugins: names.filter((name) => ioPlugin.test(name)),
+      }).toEqual({
         field,
         plugins: [],
       });

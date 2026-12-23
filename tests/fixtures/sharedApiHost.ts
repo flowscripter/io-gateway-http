@@ -20,7 +20,9 @@ const register = process.argv[2] === "register";
 const nodeModulesPath = await createStoreFolder();
 const pluginPath = join(nodeModulesPath, "failing-io-plugin");
 try {
-  await cp(join(import.meta.dir, "plugins", "failing-io-plugin"), pluginPath, { recursive: true });
+  await cp(join(import.meta.dir, "plugins", "failing-io-plugin"), pluginPath, {
+    recursive: true,
+  });
   await cp(
     join(repoNodeModules, IO_API_PACKAGE),
     join(pluginPath, "node_modules", IO_API_PACKAGE),
@@ -34,16 +36,24 @@ try {
     registerSharedIOApi();
   }
   const registry = await discoverPlugins(nodeModulesPath);
-  const gateway = HttpGateway.start({ retry: { maxRetries: 2, backoffMs: () => 0 } });
+  const gateway = HttpGateway.start({
+    retry: { maxRetries: 2, backoffMs: () => 0 },
+  });
   try {
-    const grant = await gateway.grantLocation(registry, "failing://root", { scope: "read" });
+    const grant = await gateway.grantLocation(registry, "failing://root", {
+      scope: "read",
+    });
     const missing = await fetch(grant.urlFor("missing"), { method: "HEAD" });
     const flaky = await fetch(grant.urlFor("flaky"), { method: "HEAD" });
     const { state } = (await import(join(pluginPath, "index.ts"))) as {
       state: { attempts: number };
     };
     console.log(
-      JSON.stringify({ missing: missing.status, flaky: flaky.status, attempts: state.attempts }),
+      JSON.stringify({
+        missing: missing.status,
+        flaky: flaky.status,
+        attempts: state.attempts,
+      }),
     );
   } catch (error) {
     console.log(JSON.stringify({ error: (error as Error).message }));

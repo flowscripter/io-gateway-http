@@ -1,7 +1,11 @@
 import type { IOProvider } from "@flowscripter/pluggable-io-framework-api";
 
 /** Joins a child name onto a container key using the provider's own rule, else with `/`. */
-export function joinKey(provider: IOProvider, containerKey: string, name: string): string {
+export function joinKey(
+  provider: IOProvider,
+  containerKey: string,
+  name: string,
+): string {
   if (provider.joinKey) {
     return provider.joinKey(containerKey, name);
   }

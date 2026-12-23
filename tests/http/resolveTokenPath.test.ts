@@ -19,7 +19,11 @@ describe("resolveTokenPath", () => {
   });
 
   test("a bare token has no segments", () => {
-    expect(resolveTokenPath("/tok/")).toEqual({ kind: "ok", token: "tok", segments: [] });
+    expect(resolveTokenPath("/tok/")).toEqual({
+      kind: "ok",
+      token: "tok",
+      segments: [],
+    });
   });
 
   test("no token is malformed", () => {

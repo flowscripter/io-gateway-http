@@ -1,5 +1,9 @@
 export type TokenPath =
-  | { readonly kind: "ok"; readonly token: string; readonly segments: readonly string[] }
+  | {
+      readonly kind: "ok";
+      readonly token: string;
+      readonly segments: readonly string[];
+    }
   | { readonly kind: "malformed" }
   | { readonly kind: "escape" };
 

@@ -1,4 +1,12 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,8 +37,16 @@ afterEach(async () => {
 
 describe("HttpGateway", () => {
   test("serves on a loopback ephemeral port under a random token", async () => {
-    const a = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
-    const b = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const a = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
+    const b = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     expect(a.url).toStartWith("http://127.0.0.1:");
     expect(a.url).not.toBe(b.url);
     const response = await fetch(a.urlFor("movie.mp4"), { method: "HEAD" });
@@ -38,16 +54,26 @@ describe("HttpGateway", () => {
   });
 
   test("unknown tokens and revoked grants are 404", async () => {
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     expect((await fetch(`${gateway.origin}/nope/movie.mp4`)).status).toBe(404);
     await grant.revoke();
     expect((await fetch(grant.urlFor("movie.mp4"))).status).toBe(404);
   });
 
   test("path traversal is rejected", async () => {
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const url = new URL(grant.urlFor("movie.mp4"));
-    const response = await fetch(`${url.origin}${url.pathname.replace("movie.mp4", "a%2F..%2Fb")}`);
+    const response = await fetch(
+      `${url.origin}${url.pathname.replace("movie.mp4", "a%2F..%2Fb")}`,
+    );
     expect(response.status).toBe(403);
     expect((await fetch(`${gateway.origin}/`)).status).toBe(400);
   });
@@ -70,9 +96,13 @@ describe("HttpGateway", () => {
         return { provider, target: { kind: "container", key: "root" } };
       },
     };
-    const grant = await gateway.grantLocation(resolver, "mem://root", { scope: "read" });
+    const grant = await gateway.grantLocation(resolver, "mem://root", {
+      scope: "read",
+    });
     expect(requested).toEqual(["mem://root", { domain: "host" }]);
-    expect((await fetch(grant.urlFor("movie.mp4"), { method: "HEAD" })).status).toBe(200);
+    expect(
+      (await fetch(grant.urlFor("movie.mp4"), { method: "HEAD" })).status,
+    ).toBe(200);
     await grant.revoke();
     expect(provider.disposed).toBe(true);
   });
@@ -82,19 +112,27 @@ describe("HttpGateway", () => {
       async createProviderForLocation() {
         return {
           provider: provider as IOProvider,
-          target: { kind: "pattern", containerKey: "root", pattern: "*" } as LocationTarget,
+          target: {
+            kind: "pattern",
+            containerKey: "root",
+            pattern: "*",
+          } as LocationTarget,
         };
       },
     };
-    await expect(gateway.grantLocation(resolver, "mem://", { scope: "read" })).rejects.toThrow(
-      TypeError,
-    );
+    await expect(
+      gateway.grantLocation(resolver, "mem://", { scope: "read" }),
+    ).rejects.toThrow(TypeError);
     expect(provider.disposed).toBe(true);
   });
 
   test("a client disconnect cancels the provider read lazily", async () => {
     provider.files.set("root/huge.bin", bytesOf(64 * 1024 * 1024));
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const response = await fetch(grant.urlFor("huge.bin"), {
       headers: { range: "bytes=0-" },
     });
@@ -107,7 +145,11 @@ describe("HttpGateway", () => {
   });
 
   test("Connection: close is echoed and the socket is closed", async () => {
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const url = new URL(grant.urlFor("movie.mp4"));
     let received = "";
     const closed = Promise.withResolvers<void>();
@@ -124,13 +166,19 @@ describe("HttpGateway", () => {
         error() {},
       },
     });
-    socket.write(`HEAD ${url.pathname} HTTP/1.1\r\nHost: ${url.host}\r\nConnection: close\r\n\r\n`);
+    socket.write(
+      `HEAD ${url.pathname} HTTP/1.1\r\nHost: ${url.host}\r\nConnection: close\r\n\r\n`,
+    );
     await closed.promise;
     expect(received.toLowerCase()).toContain("connection: close");
   });
 
   test("keep-alive serves several requests on one connection", async () => {
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const url = new URL(grant.urlFor("movie.mp4"));
     let received = "";
     const socket = await Bun.connect({
@@ -173,8 +221,12 @@ describe("HttpGateway", () => {
       duplex: "half",
     });
     expect(response.status).toBe(201);
-    expect(await grant.settled()).toEqual([{ operation: "write", path: "out.mkv" }]);
-    expect(provider.files.get("root/out.mkv")).toEqual(new Uint8Array([1, 2, 3]));
+    expect(await grant.settled()).toEqual([
+      { operation: "write", path: "out.mkv" },
+    ]);
+    expect(provider.files.get("root/out.mkv")).toEqual(
+      new Uint8Array([1, 2, 3]),
+    );
   });
 
   test("close waits for in-flight writes before stopping", async () => {
@@ -213,7 +265,11 @@ describe("HttpGateway", () => {
 describe("HttpGateway close", () => {
   test("closes connections still streaming after the grace period", async () => {
     provider.files.set("root/huge.bin", bytesOf(64 * 1024 * 1024));
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const response = await fetch(grant.urlFor("huge.bin"));
     await response.body!.getReader().read();
     const start = Date.now();
@@ -242,7 +298,11 @@ describe("HttpGateway with io-plugin-http as the client", () => {
   }
 
   test("reads, ranges and properties of a memory provider", async () => {
-    const grant = gateway.grant(provider, { kind: "container", key: "root" }, { scope: "read" });
+    const grant = gateway.grant(
+      provider,
+      { kind: "container", key: "root" },
+      { scope: "read" },
+    );
     const url = grant.urlFor("movie.mp4");
     const client = await clientFor(url);
     const properties = await client.getProperties(url);
@@ -256,7 +316,9 @@ describe("HttpGateway with io-plugin-http as the client", () => {
     ).readRange(10, 20);
     const bytes = Buffer.concat(
       await Array.fromAsync(
-        toWebReadableStream(ranged as ReadableStream<never>) as AsyncIterable<Uint8Array>,
+        toWebReadableStream(
+          ranged as ReadableStream<never>,
+        ) as AsyncIterable<Uint8Array>,
       ),
     );
     expect(new Uint8Array(bytes)).toEqual(bytesOf(1_000_000).slice(10, 20));
@@ -272,7 +334,9 @@ describe("HttpGateway with io-plugin-http as the client", () => {
     const client = await clientFor(url);
     const handle = await client.getWritableStream(url);
     const writer = (handle.stream as WritableStream).getWriter();
-    await writer.write({ payload: { kind: PayloadKind.Js, data: new Uint8Array([7, 8]) } });
+    await writer.write({
+      payload: { kind: PayloadKind.Js, data: new Uint8Array([7, 8]) },
+    });
     await writer.close();
     expect(provider.files.get("root/up.bin")).toEqual(new Uint8Array([7, 8]));
     await client.delete!(url);
@@ -283,7 +347,9 @@ describe("HttpGateway with io-plugin-http as the client", () => {
     const dir = await mkdtemp(join(tmpdir(), "gateway-"));
     try {
       await writeFile(join(dir, "a.txt"), "hello gateway");
-      const grant = await gateway.grantLocation(fsStore.registry, dir, { scope: "read-write" });
+      const grant = await gateway.grantLocation(fsStore.registry, dir, {
+        scope: "read-write",
+      });
       const url = grant.urlFor("a.txt");
       const client = await clientFor(url);
       expect((await client.getProperties(url)).size).toBe(13);
