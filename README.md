@@ -49,6 +49,9 @@
 - Every write and delete is recorded per grant. A tool's exit code says
   nothing about whether its uploads committed, so wait for `settled()` and take
   success or failure from the results.
+- Installable as a gateway plugin: the package's default export provides the
+  pluggable-io-framework gateway extension point with id `http`, so a host can
+  discover and start it from its plugin store without importing this package.
 
 ## Usage
 
@@ -98,6 +101,49 @@ await gateway.close();
 `grantLocation(resolver, location, options)` resolves a provider for the
 location (the `js` one when the protocol has both kinds, and the `host`
 domain for a `native` one) and disposes it when the grant is revoked.
+
+### As a Plugin
+
+Installed into a host's plugin store, the package provides the
+[`PLUGGABLE_IO_FRAMEWORK_GATEWAY_FACTORY_EXTENSION_POINT`](https://flowscripter.github.io/pluggable-io-framework-api/variables/PLUGGABLE_IO_FRAMEWORK_GATEWAY_FACTORY_EXTENSION_POINT.html) extension point under
+the `pluggable-io-framework` namespace of its `package.json`. The host
+registers its copy of `@flowscripter/pluggable-io-framework-api` as a shared
+module (as above), discovers the gateway with a [`GatewayRegistry`](https://flowscripter.github.io/pluggable-io-framework/classes/GatewayRegistry.html) over the
+same store, and uses it through the [`IOGateway`](https://flowscripter.github.io/pluggable-io-framework-api/interfaces/IOGateway.html) contract:
+
+```typescript
+import { GatewayRegistry } from "@flowscripter/pluggable-io-framework";
+
+// providers: the ProviderRegistry discovered above
+const gateways = new GatewayRegistry(
+  new DefaultPluginManager([
+    new NpmPluginRepository({
+      nodeModulesPath: pluginStorePath,
+      packageJsonNamespace: "pluggable-io-framework",
+    }),
+  ]),
+);
+await gateways.discover();
+
+// no id is needed while one gateway is installed; this one's id is "http"
+const gateway = await gateways.startGateway();
+
+const grant = await gateway.grantLocation(providers, "s3://bucket/media/", {
+  scope: "read-write",
+});
+
+// pass grant.locatorFor("input.mkv") to the tool: a URL, as gateway.locatorKind is "url"
+
+const results = await grant.settled();
+
+await grant.revoke();
+await gateway.close();
+```
+
+The config passed to `startGateway(id, config)` is validated by the factory's
+`configSchema` and takes the same `retry` option as `HttpGateway.start()`.
+[`HttpGateway`](https://flowscripter.github.io/io-gateway-http/classes/HttpGateway.html) and [`GatewayGrant`](https://flowscripter.github.io/io-gateway-http/classes/GatewayGrant.html) implement [`IOGateway`](https://flowscripter.github.io/pluggable-io-framework-api/interfaces/IOGateway.html) and [`IOGatewayGrant`](https://flowscripter.github.io/pluggable-io-framework-api/interfaces/IOGatewayGrant.html),
+so `locator` and `locatorFor` are `url` and `urlFor`.
 
 ### Host Contract
 

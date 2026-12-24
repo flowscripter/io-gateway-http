@@ -1,4 +1,6 @@
 import {
+  type IOGatewayGrant,
+  type IOGatewayScope,
   type IOProvider,
   isRangeReadable,
   type Item,
@@ -19,7 +21,7 @@ import { copyFromNative, pointToJs } from "../stream/nativeItems.ts";
 import { baseName, joinKey } from "./keys.ts";
 import { WriteTracker, type WriteResult } from "./WriteTracker.ts";
 
-export type GrantScope = "read" | "read-write";
+export type GrantScope = IOGatewayScope;
 
 export interface GrantInit {
   readonly provider: IOProvider;
@@ -86,7 +88,7 @@ function text(
  * restricted to a scope. Created by `HttpGateway`; revoking it makes
  * every later request a 404.
  */
-export class GatewayGrant {
+export class GatewayGrant implements IOGatewayGrant {
   readonly #init: GrantInit;
   readonly #tracker = new WriteTracker();
   readonly #rangeHandles = new Map<string, RangeHandle>();
@@ -116,6 +118,16 @@ export class GatewayGrant {
       .map(encodeURIComponent)
       .join("/");
     return `${this.#init.origin}/${this.#init.token}/${encoded}`;
+  }
+
+  /** The URL of the root, as the gateway contract's locator. */
+  get locator(): string {
+    return this.url;
+  }
+
+  /** The URL of a path below a container root, as the gateway contract's locator. */
+  locatorFor(path: string): string {
+    return this.urlFor(path);
   }
 
   get revoked(): boolean {

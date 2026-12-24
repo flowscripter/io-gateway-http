@@ -1,3 +1,5 @@
+export { default } from "./src/HttpGatewayPlugin.ts";
+export { httpGatewayFactory } from "./src/HttpGatewayFactory.ts";
 export {
   HttpGateway,
   type GrantOptions,

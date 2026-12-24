@@ -9,8 +9,10 @@ import {
 } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
+  type IOGateway,
+  type IOGatewayGrant,
   type IOProvider,
   type LocationTarget,
   PayloadKind,
@@ -19,7 +21,14 @@ import {
 } from "@flowscripter/pluggable-io-framework-api";
 import { HttpGateway } from "../index.ts";
 import { bytesOf, MemoryProvider } from "./fixtures/MemoryProvider.ts";
-import { createPluginStore, type PluginStore } from "./fixtures/pluginStore.ts";
+import {
+  createPluginStore,
+  createStoreFolder,
+  discoverGateways,
+  linkGatewayPackage,
+  type PluginStore,
+  registerSharedIOApi,
+} from "./fixtures/pluginStore.ts";
 
 const retry = { maxRetries: 2, backoffMs: () => 0 };
 let gateway: HttpGateway;
@@ -361,5 +370,128 @@ describe("HttpGateway with io-plugin-http as the client", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+});
+
+/** The gateway `HttpGateway.start()` gives, and the one discovered from a plugin store holding this package. */
+const gatewaySources: ReadonlyArray<
+  [string, (store: string) => Promise<IOGateway>]
+> = [
+  ["HttpGateway.start()", async () => HttpGateway.start({ retry })],
+  [
+    "a discovered gateway plugin",
+    async (store) =>
+      (await discoverGateways(store)).startGateway("http", { retry }),
+  ],
+];
+
+describe.each(gatewaySources)("requests to %s", (_name, startGateway) => {
+  const size = 300_000;
+  let store: string;
+  let source: IOGateway;
+  let memory: MemoryProvider;
+  let grant: IOGatewayGrant;
+
+  beforeAll(async () => {
+    store = await createStoreFolder();
+    await linkGatewayPackage(store);
+    registerSharedIOApi();
+  });
+
+  afterAll(async () => {
+    await rm(dirname(store), { recursive: true, force: true });
+  });
+
+  beforeEach(async () => {
+    source = await startGateway(store);
+    memory = new MemoryProvider();
+    memory.files.set("root/movie.mp4", bytesOf(size));
+    const resolver: ProviderResolver = {
+      async createProviderForLocation() {
+        return { provider: memory, target: { kind: "container", key: "root" } };
+      },
+    };
+    grant = await source.grantLocation(resolver, "mem://root", {
+      scope: "read-write",
+    });
+  });
+
+  afterEach(async () => {
+    await source.close();
+  });
+
+  test("HEAD maps properties and advertises ranges", async () => {
+    const response = await fetch(grant.locatorFor("movie.mp4"), {
+      method: "HEAD",
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-length")).toBe(String(size));
+    expect(response.headers.get("accept-ranges")).toBe("bytes");
+  });
+
+  test("GET without a range serves the whole entry", async () => {
+    const response = await fetch(grant.locatorFor("movie.mp4"));
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(
+      new Uint8Array(bytesOf(size)),
+    );
+  });
+
+  test("GET with a range is a 206", async () => {
+    const response = await fetch(grant.locatorFor("movie.mp4"), {
+      headers: { range: "bytes=100-199" },
+    });
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe(`bytes 100-199/${size}`);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(
+      bytesOf(size).slice(100, 200),
+    );
+  });
+
+  test("an unsatisfiable range is a 416", async () => {
+    const response = await fetch(grant.locatorFor("movie.mp4"), {
+      headers: { range: `bytes=${size}-` },
+    });
+    expect(response.status).toBe(416);
+    expect(response.headers.get("content-range")).toBe(`bytes */${size}`);
+  });
+
+  test("PUT and POST write and are reported by settled", async () => {
+    const put = await fetch(grant.locatorFor("a.bin"), {
+      method: "PUT",
+      body: new Uint8Array([1, 2]),
+    });
+    const post = await fetch(grant.locatorFor("b.bin"), { method: "POST" });
+    expect([put.status, post.status]).toEqual([201, 201]);
+    expect(await grant.settled()).toEqual([
+      { operation: "write", path: "a.bin" },
+      { operation: "write", path: "b.bin" },
+    ]);
+    expect(memory.files.get("root/a.bin")).toEqual(new Uint8Array([1, 2]));
+    expect(memory.files.get("root/b.bin")).toEqual(new Uint8Array());
+  });
+
+  test("DELETE removes the entry", async () => {
+    const response = await fetch(grant.locatorFor("movie.mp4"), {
+      method: "DELETE",
+    });
+    expect(response.status).toBe(204);
+    expect(memory.files.has("root/movie.mp4")).toBe(false);
+  });
+
+  test("a missing entry is a 404", async () => {
+    const response = await fetch(grant.locatorFor("missing.bin"), {
+      method: "HEAD",
+    });
+    expect(response.status).toBe(404);
+  });
+
+  test("transient open failures are retried", async () => {
+    memory.failOpens = 2;
+    const response = await fetch(grant.locatorFor("movie.mp4"));
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(
+      new Uint8Array(bytesOf(size)),
+    );
   });
 });
