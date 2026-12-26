@@ -1,8 +1,6 @@
-export interface WriteResult {
-  readonly operation: "write" | "delete";
-  readonly path: string;
-  readonly error?: unknown;
-}
+import type { IOGatewayWriteResult } from "@flowscripter/pluggable-io-framework-api";
+
+export type WriteResult = IOGatewayWriteResult;
 
 /**
  * Records every write and delete served for a token. A tool's exit code says

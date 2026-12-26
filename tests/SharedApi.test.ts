@@ -30,4 +30,12 @@ describe("a plugin that resolves its own copy of pluggable-io-framework-api", ()
   test("answers 500 and is not retried when the host does not register the api", async () => {
     expect(await runHost()).toEqual({ missing: 500, flaky: 500, attempts: 1 });
   });
+
+  test("gets 404 and retries through a gateway discovered from the store when the host registers the api", async () => {
+    expect(await runHost("register", "plugin")).toEqual({
+      missing: 404,
+      flaky: 200,
+      attempts: 3,
+    });
+  });
 });

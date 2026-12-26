@@ -1,5 +1,7 @@
 import {
   HOST_DOMAIN,
+  type IOGateway,
+  type IOGatewayScope,
   type IOProvider,
   type LocationTarget,
   type ProviderResolver,
@@ -9,7 +11,7 @@ import {
   type RetryOptions,
 } from "@flowscripter/pluggable-io-framework";
 import { resolveTokenPath } from "./http/resolveTokenPath.ts";
-import { GatewayGrant, type GrantScope } from "./token/GatewayGrant.ts";
+import { GatewayGrant } from "./token/GatewayGrant.ts";
 
 export interface HttpGatewayOptions {
   /** Retries for transient provider failures, applied by the gateway so the HTTP client never sees them. */
@@ -17,7 +19,7 @@ export interface HttpGatewayOptions {
 }
 
 export interface GrantOptions {
-  readonly scope: GrantScope;
+  readonly scope: IOGatewayScope;
 }
 
 function randomToken(): string {
@@ -32,7 +34,9 @@ function randomToken(): string {
  * the first path segment, so relative references below the grant URL resolve
  * against its root and no client configuration is needed.
  */
-export class HttpGateway {
+export class HttpGateway implements IOGateway {
+  readonly locatorKind = "url";
+
   readonly #server: Bun.Server<undefined>;
   readonly #retry: RetryOptions;
   readonly #grants = new Map<string, GatewayGrant>();

@@ -6,7 +6,10 @@ import {
   NpmPluginRepository,
   registerSharedModules,
 } from "@flowscripter/dynamic-plugin-framework";
-import { ProviderRegistry } from "@flowscripter/pluggable-io-framework";
+import {
+  GatewayRegistry,
+  ProviderRegistry,
+} from "@flowscripter/pluggable-io-framework";
 import * as ioApi from "@flowscripter/pluggable-io-framework-api";
 // The package's `exports` do not list package.json, so it is imported by path.
 import ioApiPackageJson from "../../node_modules/@flowscripter/pluggable-io-framework-api/package.json" with { type: "json" };
@@ -37,15 +40,28 @@ export function registerSharedIOApi(): void {
   });
 }
 
-/** A `ProviderRegistry` that has discovered the plugins installed in `nodeModulesPath`. */
-export async function discoverPlugins(
-  nodeModulesPath: string,
-): Promise<ProviderRegistry> {
+function pluginManagerFor(nodeModulesPath: string): DefaultPluginManager {
   const repository = new NpmPluginRepository({
     nodeModulesPath,
     packageJsonNamespace: "pluggable-io-framework",
   });
-  const registry = new ProviderRegistry(new DefaultPluginManager([repository]));
+  return new DefaultPluginManager([repository]);
+}
+
+/** A `ProviderRegistry` that has discovered the plugins installed in `nodeModulesPath`. */
+export async function discoverPlugins(
+  nodeModulesPath: string,
+): Promise<ProviderRegistry> {
+  const registry = new ProviderRegistry(pluginManagerFor(nodeModulesPath));
+  await registry.discover();
+  return registry;
+}
+
+/** A `GatewayRegistry` that has discovered the gateways installed in `nodeModulesPath`. */
+export async function discoverGateways(
+  nodeModulesPath: string,
+): Promise<GatewayRegistry> {
+  const registry = new GatewayRegistry(pluginManagerFor(nodeModulesPath));
   await registry.discover();
   return registry;
 }
@@ -66,6 +82,18 @@ export async function linkPackage(
   const target = join(nodeModulesPath, name);
   await mkdir(dirname(target), { recursive: true });
   await symlink(join(repoNodeModules, name), target, "junction");
+}
+
+/** This repo's root, which is the io-gateway-http package. */
+export const repoRoot = resolve(import.meta.dir, "..", "..");
+
+/** Symlinks this repo into a store folder as `@flowscripter/io-gateway-http`. */
+export async function linkGatewayPackage(
+  nodeModulesPath: string,
+): Promise<void> {
+  const target = join(nodeModulesPath, "@flowscripter", "io-gateway-http");
+  await mkdir(dirname(target), { recursive: true });
+  await symlink(repoRoot, target, "junction");
 }
 
 /**
