@@ -5,15 +5,15 @@
     "": {
       "name": "@flowscripter/io-gateway-http",
       "dependencies": {
-        "@flowscripter/pluggable-io-framework": "^2.3.0",
+        "@flowscripter/pluggable-io-framework": "^2.3.1",
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@flowscripter/dynamic-plugin-framework": "^2.7.0",
+        "@flowscripter/dynamic-plugin-framework": "^2.8.0",
         "@flowscripter/io-plugin-filesystem": "^2.2.3",
-        "@flowscripter/io-plugin-filesystem-native": "^1.5.3",
+        "@flowscripter/io-plugin-filesystem-native": "^1.5.4",
         "@flowscripter/io-plugin-http": "^1.2.2",
-        "@flowscripter/io-plugin-s3": "^1.3.3",
+        "@flowscripter/io-plugin-s3": "^1.3.4",
         "@flowscripter/pluggable-io-framework-api": "^3.3.0",
         "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
@@ -66,19 +66,19 @@
 
     "@aws/lambda-invoke-store": ["@aws/lambda-invoke-store@0.3.0", "", {}, "sha512-sl4Bm6yiMNYrZKkqqDFWN0UfnWhlS8ivKxrYl+6t0gCLrqr8y3B2IqZZbFRkfaVVp7C/baApyh71P+LeE1A2sQ=="],
 
-    "@flowscripter/bun-ffi-loader": ["@flowscripter/bun-ffi-loader@1.4.3", "", { "peerDependencies": { "typescript": "^7.1.2" } }, "sha512-PCQQu4mJRuwI5697vI8LRezLsIOca+AxvHmbhnrV6fWYSTnROWK34Ee/qjEiBJSAlVifkdj9+sqiOQKnTNEWwg=="],
+    "@flowscripter/bun-ffi-loader": ["@flowscripter/bun-ffi-loader@1.5.0", "", { "dependencies": { "@sigstore/bundle": "^5.0.1", "@sigstore/protobuf-specs": "^0.5.2", "@sigstore/verify": "^4.1.5" }, "peerDependencies": { "typescript": "^7.1.2" } }, "sha512-Lms5SduBF9Ze+4yRtQXVLsqITj4MEgsTlmkRvnzXtw1jNRI3FFyeVmVqMvPv0cqOhllav2aJenEpgumHwgIcpg=="],
 
-    "@flowscripter/dynamic-plugin-framework": ["@flowscripter/dynamic-plugin-framework@2.7.0", "", { "dependencies": { "@sigstore/bundle": "^5.0.1", "@sigstore/core": "^4.0.2", "@sigstore/protobuf-specs": "^0.5.2", "@sigstore/verify": "^4.1.5", "semver": "^7.8.6" }, "peerDependencies": { "typescript": "^7.1.2" } }, "sha512-7qkH2CahY2kU5+7erwpz+YESckpaShhIi14zON08thvhqOympbe6epZ7iB5cQmUeeIK0TZkTrj5SgPLN4tbQcw=="],
+    "@flowscripter/dynamic-plugin-framework": ["@flowscripter/dynamic-plugin-framework@2.8.0", "", { "dependencies": { "@sigstore/bundle": "^5.0.1", "@sigstore/core": "^4.0.2", "@sigstore/protobuf-specs": "^0.5.2", "@sigstore/verify": "^4.1.5", "semver": "^7.8.6" }, "peerDependencies": { "typescript": "^7.1.2" } }, "sha512-uwhsY4PpuOT+WgBdOPyvEB7/Jg30sn3hG2VWRvCwMtl6TsjtWHI+GnkJD2Rc4oaDZqdalGEOnaxQmoqZ7XiSKw=="],
 
     "@flowscripter/io-plugin-filesystem": ["@flowscripter/io-plugin-filesystem@2.2.3", "", { "dependencies": { "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.0", "typescript": "^7.1.2" } }, "sha512-a9PaLDtz6bCF9jHfJkte4ESLhtks/JYNmDL0akYdX/fm/ZSvv98MySvHGHj6pGPz5yOpdIWDALSPyFubn6OOrA=="],
 
-    "@flowscripter/io-plugin-filesystem-native": ["@flowscripter/io-plugin-filesystem-native@1.5.3", "", { "dependencies": { "@flowscripter/bun-ffi-loader": "^1.4.2", "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.18", "typescript": "^7.1.2" } }, "sha512-WprnHeGYNzDBNzlPAP86DYYqM8anvdsyhNaQ+1TO2f1cmZI5gQDjLUO428JE6JpZSRgEI7FgxUmR3I5iU1bB9g=="],
+    "@flowscripter/io-plugin-filesystem-native": ["@flowscripter/io-plugin-filesystem-native@1.5.4", "", { "dependencies": { "@flowscripter/bun-ffi-loader": "^1.4.3", "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.18", "typescript": "^7.1.2" } }, "sha512-l9SqEOn7QyHnT+ze0LPSocGBworTX7fY+kk7lue7awOJdTTczcWaIpl/kDLK8KCV46ssJEqQv7+ikAjK54YPXA=="],
 
     "@flowscripter/io-plugin-http": ["@flowscripter/io-plugin-http@1.2.2", "", { "dependencies": { "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.17", "typescript": "^7.1.2" } }, "sha512-7pJFxVKFuaPByV0dc7uMWNBOsXaz+QVuWpRBHDde2Ui+jg/zlsX3vuejL+HfqBRupVbYvmtkguW7NjGvom/CBg=="],
 
-    "@flowscripter/io-plugin-s3": ["@flowscripter/io-plugin-s3@1.3.3", "", { "dependencies": { "@aws-sdk/client-s3": "^3.1194.0", "@aws-sdk/lib-storage": "^3.1194.0", "@aws-sdk/s3-request-presigner": "^3.1194.0", "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.0", "typescript": "^7.1.2" } }, "sha512-H+nOLXE4Uj8KwCnH81R1utNHNWKMpOCRvrh67AGcX+VKVFb8ah5/qneHBMjr0/gXibSztgdnIiyZ6c69E/czUg=="],
+    "@flowscripter/io-plugin-s3": ["@flowscripter/io-plugin-s3@1.3.4", "", { "dependencies": { "@aws-sdk/client-s3": "^3.1197.0", "@aws-sdk/lib-storage": "^3.1197.0", "@aws-sdk/s3-request-presigner": "^3.1197.0", "zod": "^4.6.7" }, "peerDependencies": { "@flowscripter/dynamic-plugin-framework": "*", "@flowscripter/pluggable-io-framework-api": "^3.1.0", "typescript": "^7.1.2" } }, "sha512-RjR/bzXj2hwIMLsTyNjsoOi9rfM8H0RLfCpgBc2+zhPEbgivwGtE3LnMh8ySzJDkNBJ/9sHGaHweIvnXKHjFeQ=="],
 
-    "@flowscripter/pluggable-io-framework": ["@flowscripter/pluggable-io-framework@2.3.0", "", { "dependencies": { "@flowscripter/dynamic-plugin-framework": "^2.4.0", "@flowscripter/pluggable-io-framework-api": "^3.3.0" }, "peerDependencies": { "typescript": "^7.1.2" } }, "sha512-DiUQpZ4yPVbKAaMxU+I+SUcREVCq+yi+bNuKFY8UY9V8cX2C8SXNFecYsDeJ779mD9beE4Y0XMD5hEmAogDP9w=="],
+    "@flowscripter/pluggable-io-framework": ["@flowscripter/pluggable-io-framework@2.3.1", "", { "dependencies": { "@flowscripter/dynamic-plugin-framework": "^2.7.0", "@flowscripter/pluggable-io-framework-api": "^3.3.0" }, "peerDependencies": { "typescript": "^7.1.2" } }, "sha512-zwFp5PLkHMSdrbkDc/57WM73vWpNdMnKJnx3lKfRFEz+j10Mv7N3+rVPBklKzSGwlbA3YxiDR+GEMpa5mMa69w=="],
 
     "@flowscripter/pluggable-io-framework-api": ["@flowscripter/pluggable-io-framework-api@3.3.0", "", { "dependencies": { "zod": "^4.6.7", "zod-to-json-schema": "^3.25.2" }, "peerDependencies": { "typescript": "^7.1.2" } }, "sha512-QaGjnHyDn2Y+mwYq0MsGKHXKaekHVLLj8nOtosN6BPmv04V1Gpvsahclr8QcZqxs+JIUGpNugpycK/7/huMNiw=="],
 
